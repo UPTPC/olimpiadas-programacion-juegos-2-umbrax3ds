@@ -1,6 +1,8 @@
 @tool
 extends CharacterBody2D
 
+# Nora conserva la misma caja de colisión para terreno, enemigos y pisotones.
+# Las señales publican cambios de estado para que la partida actualice el HUD.
 signal died
 signal jumped
 signal dashed
@@ -18,7 +20,7 @@ const RESPAWN_GRACE := 0.55
 const DAMAGE_GRACE := 1.05
 const DASH_SPEED := 850.0
 const DASH_DURATION := 0.18
-const DASH_BUFFER := 0.10
+const DASH_BUFFER := 0.13
 const ECHO_LIFE := 0.25
 const WALL_SLIDE_SPEED := 105.0
 const WALL_JUMP_SPEED := 375.0
@@ -45,6 +47,10 @@ var light := 3
 var dash_ready := true
 var previous_position := Vector2.ZERO
 
+@onready var _body: CollisionShape2D = $Cuerpo
+@onready var _body_rectangle := _body.shape as RectangleShape2D
+
+# Física y animación comparten el paso fijo. Los temporizadores se detienen en pausa.
 var _facing := 1.0
 var _coyote_left := 0.0
 var _buffer_left := 0.0
@@ -57,7 +63,13 @@ var _knockback_left := 0.0
 var _dash_left := 0.0
 var _dash_buffer_left := 0.0
 var _dash_vector := Vector2.RIGHT
+var _buffered_dash_vector := Vector2.RIGHT
 var _dash_echoes: Array[Vector3] = []
+var _echo_silhouette := PackedVector2Array([
+	Vector2(-10.0, -14.0), Vector2(-4.0, -20.0), Vector2(5.0, -19.0), Vector2(11.0, -10.0),
+	Vector2(8.0, -2.0), Vector2(11.0, 11.0), Vector2(4.0, 17.0), Vector2(-7.0, 16.0),
+	Vector2(-12.0, 9.0), Vector2(-9.0, -1.0),
+])
 var _recharge_left := 0.0
 var _wall_coyote_left := 0.0
 var _wall_normal := 0.0
@@ -75,20 +87,24 @@ func _ready() -> void:
 
 
 func hitbox() -> Rect2:
-	var body: CollisionShape2D = $Cuerpo
-	var rectangle := body.shape as RectangleShape2D
-	var size := rectangle.size if rectangle != null else HITBOX_SIZE
-	return Rect2(body.global_position - size * 0.5, size)
+	var size := _collision_size()
+	return Rect2(_body.global_position - size * 0.5, size)
 
 
 func previous_feet_y() -> float:
-	return previous_position.y + hitbox().end.y - global_position.y
+	# Conserva el desplazamiento de Cuerpo si se ajusta la escena en el editor.
+	return previous_position.y + _body.global_position.y - global_position.y + _collision_size().y * 0.5
+
+
+func _collision_size() -> Vector2:
+	return _body_rectangle.size if _body_rectangle != null else HITBOX_SIZE
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or not active:
 		return
 	if not alive:
+		# La partida decide dónde reaparecer una vez que termina la animación.
 		if _hit_left > 0.0:
 			_hit_left = maxf(0.0, _hit_left - delta)
 			queue_redraw()
@@ -104,6 +120,8 @@ func _physics_process(delta: float) -> void:
 		_buffer_left = BUFFER_TIME
 	if Input.is_action_just_pressed(&"dash"):
 		_dash_buffer_left = DASH_BUFFER
+		_buffered_dash_vector = _read_dash_direction()
+	# Una carga ganada en el mismo tramo puede consumir una pulsación reciente.
 	if not is_dashing() and dash_ready and _dash_buffer_left > 0.0 and _knockback_left == 0.0:
 		_start_dash()
 	if is_dashing():
@@ -132,6 +150,10 @@ func _advance_normal(delta: float) -> void:
 	if was_on_floor:
 		_coyote_left = COYOTE_TIME
 		_wall_coyote_left = 0.0
+		# Un pequeño movimiento hacia abajo mantiene el contacto estable en planos.
+		# Si se inicia un salto, su velocidad vertical sustituye esta comprobación.
+		if velocity.y >= 0.0:
+			velocity.y = gravity * delta
 	else:
 		_coyote_left = maxf(0.0, _coyote_left - delta)
 		velocity.y = minf(velocity.y + gravity * delta, FALL_SPEED)
@@ -152,6 +174,7 @@ func _advance_normal(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, braking * delta)
 
 	if _buffer_left > 0.0 and _knockback_left == 0.0:
+		# La pared reciente tiene prioridad sobre el borde del suelo que acabamos de dejar.
 		if _wall_coyote_left > 0.0 and _wall_normal != 0.0 and _wall_steer_left == 0.0:
 			_wall_jump()
 		elif _coyote_left > 0.0:
@@ -179,6 +202,7 @@ func _start_jump(speed: float) -> void:
 
 
 func _wall_jump() -> void:
+	# La normal apunta hacia el lado libre. Se protege el despegue unos fotogramas.
 	_facing = _wall_normal
 	velocity.x = _wall_normal * WALL_JUMP_SPEED
 	_wall_steer_left = WALL_STEER_TIME
@@ -187,15 +211,19 @@ func _wall_jump() -> void:
 	_start_jump(jump_speed * 0.943)
 
 
-func _start_dash() -> void:
+func _read_dash_direction() -> Vector2:
 	var aim := Vector2(Input.get_axis(&"move_left", &"move_right"), Input.get_axis(&"aim_up", &"aim_down"))
 	var horizontal := signf(aim.x) if absf(aim.x) > 0.1 else 0.0
 	var vertical := signf(aim.y) if absf(aim.y) > 0.1 else 0.0
-	_dash_vector = Vector2(horizontal, vertical).normalized()
-	if _dash_vector.is_zero_approx():
-		_dash_vector = Vector2(_facing, 0.0)
-	if horizontal != 0.0:
-		_facing = horizontal
+	var direction := Vector2(horizontal, vertical)
+	return Vector2(_facing, 0.0) if direction.is_zero_approx() else direction.normalized()
+
+
+func _start_dash() -> void:
+	# Se conserva la dirección de la pulsación aunque la carga llegue un poco después.
+	_dash_vector = _buffered_dash_vector
+	if not is_zero_approx(_dash_vector.x):
+		_facing = signf(_dash_vector.x)
 	_dash_left = DASH_DURATION
 	_dash_buffer_left = 0.0
 	_coyote_left = 0.0
@@ -211,6 +239,7 @@ func _advance_dash(delta: float) -> void:
 	var echo := Vector3(global_position.x, global_position.y, _animation_time)
 	if _dash_echoes.is_empty() or _animation_time - _dash_echoes[-1].z > 0.025:
 		_dash_echoes.append(echo)
+	# Fraccionar el último paso conserva el alcance a distintas frecuencias de física.
 	var fraction := minf(1.0, _dash_left / delta)
 	velocity = _dash_vector * DASH_SPEED * fraction
 	move_and_slide()
@@ -232,6 +261,7 @@ func is_dashing() -> bool:
 
 
 func recharge_dash() -> void:
+	# Aterrizajes y faroles comparten el mismo estado. Una recarga repetida es inocua.
 	if alive and not dash_ready:
 		_set_dash_ready(true)
 		_recharge_left = 0.26
@@ -257,6 +287,7 @@ func _set_light(value: int) -> void:
 
 
 func take_hit(source_x: float, fatal: bool = false) -> void:
+	# Una caída fatal ignora la protección temporal. El contacto normal consume una luz.
 	if not active or not alive or (_invulnerable_left > 0.0 and not fatal):
 		return
 	_hit_direction = 1.0 if global_position.x >= source_x else -1.0
@@ -264,6 +295,8 @@ func take_hit(source_x: float, fatal: bool = false) -> void:
 	_dash_buffer_left = 0.0
 	_buffer_left = 0.0
 	_can_cut_jump = false
+	_wall_coyote_left = 0.0
+	_wall_steer_left = 0.0
 	_wall_sliding = false
 	if fatal or light <= 1:
 		alive = false
@@ -281,7 +314,9 @@ func take_hit(source_x: float, fatal: bool = false) -> void:
 
 
 func reset_at(where: Vector2) -> void:
+	# El teletransporte reinicia los apoyos previos, la estela y los recursos del HUD.
 	global_position = where
+	reset_physics_interpolation()
 	previous_position = where
 	velocity = Vector2.ZERO
 	_coyote_left = 0.0
@@ -292,6 +327,7 @@ func reset_at(where: Vector2) -> void:
 	_dash_echoes.clear()
 	_recharge_left = 0.0
 	_wall_coyote_left = 0.0
+	_wall_normal = 0.0
 	_wall_steer_left = 0.0
 	_wall_sliding = false
 	_hit_left = 0.0
@@ -308,6 +344,7 @@ func reset_at(where: Vector2) -> void:
 
 
 func bounce() -> void:
+	# Un pisotón sustituye el impulso activo para que no se pierda el rebote.
 	if alive:
 		velocity.y = -455.0
 		_dash_left = 0.0
@@ -324,6 +361,7 @@ func _kick_dust() -> void:
 
 
 func _draw() -> void:
+	# Los efectos se dibujan detrás del cuerpo. La caja jugable no cambia de forma.
 	_draw_dash_echoes()
 	if _dust_left > 0.0:
 		_draw_dust()
@@ -460,6 +498,7 @@ func _draw_dust() -> void:
 
 
 func _draw_dash_echoes() -> void:
+	# Las muestras guardan coordenadas del mundo, así la estela queda atrás al moverse.
 	for echo in _dash_echoes:
 		var visibility := 1.0 - (_animation_time - echo.z) / ECHO_LIFE
 		var point := to_local(Vector2(echo.x, echo.y))
@@ -469,13 +508,10 @@ func _draw_dash_echoes() -> void:
 
 
 func _draw_echo(point: Vector2, tint: Color) -> void:
-	_shape([
-		point + Vector2(-10.0, -14.0), point + Vector2(-4.0, -20.0),
-		point + Vector2(5.0, -19.0), point + Vector2(11.0, -10.0),
-		point + Vector2(8.0, -2.0), point + Vector2(11.0, 11.0),
-		point + Vector2(4.0, 17.0), point + Vector2(-7.0, 16.0),
-		point + Vector2(-12.0, 9.0), point + Vector2(-9.0, -1.0),
-	], tint, 0.0)
+	# Reutiliza la forma de cada silueta y trasládala sin construir otro polígono.
+	draw_set_transform(point)
+	draw_colored_polygon(_echo_silhouette, tint)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_wall_flecks() -> void:
