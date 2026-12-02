@@ -1,0 +1,198 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/nivel_editable.gd" id="1_nivel"]
+
+[node name="LasGruas" type="Node2D"]
+script = ExtResource("1_nivel")
+world_width = 2880
+level_title = "Las grúas"
+stage_tint = Color(0.94, 0.9, 1, 1)
+
+[node name="Inicio" type="Marker2D" parent="."]
+position = Vector2(120, 508)
+
+[node name="PuntoDeControl" type="Marker2D" parent="."]
+position = Vector2(1158, 268)
+
+[node name="Meta" type="Marker2D" parent="."]
+position = Vector2(2796, 508)
+
+[node name="Terreno" type="Node2D" parent="."]
+
+[node name="MuelleOccidental" type="ColorRect" parent="Terreno"]
+offset_left = 0.0
+offset_top = 528.0
+offset_right = 1008.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="AleroDeEntrada" type="ColorRect" parent="Terreno"]
+offset_left = 384.0
+offset_top = 432.0
+offset_right = 528.0
+offset_bottom = 480.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="ParedIzquierda" type="ColorRect" parent="Terreno"]
+offset_left = 768.0
+offset_top = 288.0
+offset_right = 864.0
+offset_bottom = 480.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="TorreOriental" type="ColorRect" parent="Terreno"]
+offset_left = 1008.0
+offset_top = 288.0
+offset_right = 1248.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="MuelleElevado" type="ColorRect" parent="Terreno"]
+offset_left = 1632.0
+offset_top = 336.0
+offset_right = 1872.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="BajadaDelMuelle" type="ColorRect" parent="Terreno"]
+offset_left = 1872.0
+offset_top = 432.0
+offset_right = 2112.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="RiberaInferior" type="ColorRect" parent="Terreno"]
+offset_left = 2112.0
+offset_top = 528.0
+offset_right = 2304.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="MuelleDeSalida" type="ColorRect" parent="Terreno"]
+offset_left = 2448.0
+offset_top = 528.0
+offset_right = 2880.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Peligros" type="Node2D" parent="."]
+
+[node name="EspinasDelMuelle" type="ColorRect" parent="Peligros"]
+offset_left = 2208.0
+offset_top = 480.0
+offset_right = 2256.0
+offset_bottom = 528.0
+mouse_filter = 2
+color = Color(0.8, 0.32, 0.25, 0.65)
+
+[node name="Luciernagas" type="Node2D" parent="."]
+
+[node name="Luz1" type="Marker2D" parent="Luciernagas"]
+position = Vector2(168, 504)
+
+[node name="Luz2" type="Marker2D" parent="Luciernagas"]
+position = Vector2(408, 408)
+
+[node name="Luz3" type="Marker2D" parent="Luciernagas"]
+position = Vector2(504, 408)
+
+[node name="Luz4" type="Marker2D" parent="Luciernagas"]
+position = Vector2(648, 504)
+
+[node name="Luz5" type="Marker2D" parent="Luciernagas"]
+position = Vector2(888, 456)
+
+[node name="Luz6" type="Marker2D" parent="Luciernagas"]
+position = Vector2(984, 360)
+
+[node name="Luz7" type="Marker2D" parent="Luciernagas"]
+position = Vector2(936, 264)
+
+[node name="Luz8" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1080, 264)
+
+[node name="Luz9" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1224, 264)
+
+[node name="Luz10" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1416, 168)
+
+[node name="Luz11" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1608, 264)
+
+[node name="Luz12" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1704, 312)
+
+[node name="Luz13" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1800, 312)
+
+[node name="Luz14" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1944, 408)
+
+[node name="Luz15" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2088, 408)
+
+[node name="Luz16" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2232, 408)
+
+[node name="Luz17" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2376, 408)
+
+[node name="Luz18" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2520, 504)
+
+[node name="Luz19" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2616, 408)
+
+[node name="Luz20" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2760, 504)
+
+[node name="Enemigos" type="Node2D" parent="."]
+
+[node name="PlaneadorDelMuelle" type="Marker2D" parent="Enemigos"]
+position = Vector2(1788, 216)
+metadata/patrulla = 32.0
+metadata/tipo = "volador"
+
+[node name="VigiaDelDescenso" type="Marker2D" parent="Enemigos"]
+position = Vector2(2040, 412)
+metadata/patrulla = 0.0
+metadata/tipo = "vigia"
+
+[node name="SombraDeSalida" type="Marker2D" parent="Enemigos"]
+position = Vector2(2712, 508)
+metadata/patrulla = 18.0
+
+[node name="Faroles" type="Node2D" parent="."]
+
+[node name="FarolDelPozo" type="Marker2D" parent="Faroles"]
+position = Vector2(936, 334)
+
+[node name="FarolDeLaGrua" type="Marker2D" parent="Faroles"]
+position = Vector2(1470, 166)
+
+[node name="PlataformasMoviles" type="Node2D" parent="."]
+
+[node name="GruaDelMuelle" type="Marker2D" parent="PlataformasMoviles"]
+position = Vector2(1440, 356)
+metadata/desplazamiento = Vector2(114, 0)
+metadata/ancho = 104.0
+metadata/tiempo = 4
+
+[node name="Carteles" type="Node2D" parent="."]
+
+[node name="SaltoDePared" type="Marker2D" parent="Carteles"]
+position = Vector2(685, 508)
+metadata/texto = "Salta al tocar la pared. Cambia de dirección en el aire y repite en la pared opuesta."
+
+[node name="PasoDeGrua" type="Marker2D" parent="Carteles"]
+position = Vector2(1238, 268)
+metadata/texto = "Espera a que la plataforma se acerque. También puedes impulsarte en el aire para cubrir el hueco."
