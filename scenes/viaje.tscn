@@ -1,0 +1,458 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/viaje.gd" id="1"]
+
+[sub_resource type="SystemFont" id="Font_heading"]
+font_names = PackedStringArray("Trebuchet MS", "Noto Sans")
+font_weight = 700
+
+[sub_resource type="Gradient" id="Gradient_title"]
+offsets = PackedFloat32Array(0, 0.42, 0.9)
+colors = PackedColorArray(0.029, 0.059, 0.1, 0.92, 0.029, 0.059, 0.1, 0.54, 0.029, 0.059, 0.1, 0.08)
+
+[sub_resource type="GradientTexture2D" id="Texture_title"]
+gradient = SubResource("Gradient_title")
+width = 320
+height = 8
+fill_to = Vector2(1, 0)
+
+[sub_resource type="Gradient" id="Gradient_map"]
+colors = PackedColorArray(0.037, 0.067, 0.105, 1, 0.066, 0.136, 0.163, 1)
+
+[sub_resource type="GradientTexture2D" id="Texture_map"]
+gradient = SubResource("Gradient_map")
+width = 8
+height = 256
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="Style_dark"]
+content_margin_left = 19.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.061, 0.124, 0.162, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.42, 0.43, 0.82)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Style_dark_high"]
+content_margin_left = 19.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.14, 0.25, 0.29, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.59, 0.67, 0.59, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Style_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.97, 0.84, 0.57, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+expand_margin_left = 3.0
+expand_margin_top = 3.0
+expand_margin_right = 3.0
+expand_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="Style_gold"]
+content_margin_left = 19.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.85, 0.65, 0.35, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Style_gold_high"]
+content_margin_left = 19.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.98, 0.79, 0.48, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Style_disabled"]
+content_margin_left = 19.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.08, 0.137, 0.166, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.19, 0.29, 0.32, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="Theme" id="Theme_base"]
+default_font_size = 18
+Button/colors/font_color = Color(0.86, 0.91, 0.87, 1)
+Button/colors/font_focus_color = Color(0.96, 0.92, 0.8, 1)
+Button/colors/font_hover_color = Color(0.96, 0.92, 0.8, 1)
+Button/colors/font_pressed_color = Color(0.96, 0.92, 0.8, 1)
+Button/styles/disabled = SubResource("Style_disabled")
+Button/styles/focus = SubResource("Style_focus")
+Button/styles/hover = SubResource("Style_dark_high")
+Button/styles/normal = SubResource("Style_dark")
+Button/styles/pressed = SubResource("Style_dark_high")
+Label/colors/font_color = Color(0.89, 0.93, 0.87, 1)
+
+[sub_resource type="Theme" id="Theme_gold"]
+default_font_size = 18
+Button/colors/font_color = Color(0.084, 0.115, 0.12, 1)
+Button/colors/font_disabled_color = Color(0.55, 0.65, 0.65, 1)
+Button/colors/font_focus_color = Color(0.084, 0.115, 0.12, 1)
+Button/colors/font_hover_color = Color(0.084, 0.115, 0.12, 1)
+Button/colors/font_pressed_color = Color(0.084, 0.115, 0.12, 1)
+Button/styles/disabled = SubResource("Style_disabled")
+Button/styles/focus = SubResource("Style_focus")
+Button/styles/hover = SubResource("Style_gold_high")
+Button/styles/normal = SubResource("Style_gold")
+Button/styles/pressed = SubResource("Style_gold_high")
+
+[node name="Viaje" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = SubResource("Theme_base")
+script = ExtResource("1")
+
+[node name="Inicio" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Velo" type="TextureRect" parent="Inicio"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("Texture_title")
+expand_mode = 1
+
+[node name="Titulo" type="Label" parent="Inicio"]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 205.0
+offset_right = 785.0
+offset_bottom = 320.0
+theme_override_colors/font_color = Color(0.93, 0.94, 0.86, 1)
+theme_override_colors/font_shadow_color = Color(0.01, 0.04, 0.08, 0.75)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 72
+text = "Faro de Bruma"
+vertical_alignment = 1
+
+[node name="Jugar" type="Button" parent="Inicio"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 83.0
+offset_top = 329.0
+offset_right = 305.0
+offset_bottom = 377.0
+focus_neighbor_top = NodePath("../Salir")
+focus_neighbor_bottom = NodePath("../Controles")
+mouse_default_cursor_shape = 2
+theme = SubResource("Theme_gold")
+text = "Jugar"
+alignment = 0
+
+[node name="Controles" type="Button" parent="Inicio"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 83.0
+offset_top = 388.0
+offset_right = 305.0
+offset_bottom = 436.0
+focus_neighbor_top = NodePath("../Jugar")
+focus_neighbor_bottom = NodePath("../Salir")
+mouse_default_cursor_shape = 2
+toggle_mode = true
+text = "Controles"
+alignment = 0
+
+[node name="Salir" type="Button" parent="Inicio"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 83.0
+offset_top = 447.0
+offset_right = 305.0
+offset_bottom = 495.0
+focus_neighbor_top = NodePath("../Controles")
+focus_neighbor_bottom = NodePath("../Jugar")
+mouse_default_cursor_shape = 2
+text = "Salir"
+alignment = 0
+
+[node name="Ayuda" type="Panel" parent="Inicio"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 327.0
+offset_top = 329.0
+offset_right = 619.0
+offset_bottom = 495.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Style_dark")
+
+[node name="Acciones" type="Label" parent="Inicio/Ayuda"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 19.0
+offset_right = 153.0
+offset_bottom = 150.0
+theme_override_constants/line_spacing = 7
+theme_override_font_sizes/font_size = 16
+text = "Moverse\nSaltar\nPausa\nReiniciar"
+
+[node name="Teclas" type="Label" parent="Inicio/Ayuda"]
+layout_mode = 0
+offset_left = 128.0
+offset_top = 19.0
+offset_right = 272.0
+offset_bottom = 150.0
+theme_override_colors/font_color = Color(0.96, 0.82, 0.56, 1)
+theme_override_constants/line_spacing = 7
+theme_override_font_sizes/font_size = 16
+text = "A / D o ← / →\nEspacio\nEsc\nR"
+horizontal_alignment = 2
+
+[node name="Mapa" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Fondo" type="TextureRect" parent="Mapa"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("Texture_map")
+expand_mode = 1
+
+[node name="Titulo" type="Label" parent="Mapa"]
+layout_mode = 0
+offset_left = 54.0
+offset_top = 30.0
+offset_right = 420.0
+offset_bottom = 86.0
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 42
+text = "Mapa"
+vertical_alignment = 1
+
+[node name="Progreso" type="Label" parent="Mapa"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 818.0
+offset_top = 46.0
+offset_right = 1098.0
+offset_bottom = 81.0
+theme_override_colors/font_color = Color(0.62, 0.73, 0.72, 1)
+theme_override_font_sizes/font_size = 17
+text = "0 de 3 completados"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Terreno" type="Control" parent="Mapa"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 0
+offset_left = 54.0
+offset_top = 103.0
+offset_right = 1098.0
+offset_bottom = 520.0
+mouse_filter = 2
+
+[node name="Sendero" type="Button" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 172.0
+offset_top = 255.0
+offset_right = 226.0
+offset_bottom = 309.0
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 22
+text = "1"
+tooltip_text = "El sendero"
+
+[node name="Ruinas" type="Button" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 485.0
+offset_top = 221.0
+offset_right = 539.0
+offset_bottom = 275.0
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 22
+text = "2"
+tooltip_text = "Las ruinas"
+
+[node name="Faro" type="Button" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 799.0
+offset_top = 130.0
+offset_right = 853.0
+offset_bottom = 184.0
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 22
+text = "3"
+tooltip_text = "El faro"
+
+[node name="NombreSendero" type="Label" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+offset_left = 109.0
+offset_top = 315.0
+offset_right = 289.0
+offset_bottom = 347.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 18
+text = "El sendero"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NombreRuinas" type="Label" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+offset_left = 422.0
+offset_top = 281.0
+offset_right = 602.0
+offset_bottom = 313.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 18
+text = "Las ruinas"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NombreFaro" type="Label" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+offset_left = 736.0
+offset_top = 190.0
+offset_right = 916.0
+offset_bottom = 222.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 18
+text = "El faro"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Norte" type="Label" parent="Mapa/Terreno"]
+offset_left = 956.0
+offset_top = 13.0
+offset_right = 992.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.61, 0.75, 0.73, 1)
+theme_override_font_sizes/font_size = 13
+text = "N"
+horizontal_alignment = 1
+
+[node name="Volver" type="Button" parent="Mapa"]
+unique_name_in_owner = true
+offset_left = 54.0
+offset_top = 551.0
+offset_right = 198.0
+offset_bottom = 601.0
+mouse_default_cursor_shape = 2
+text = "Volver"
+
+[node name="NivelElegido" type="Label" parent="Mapa"]
+unique_name_in_owner = true
+offset_left = 235.0
+offset_top = 545.0
+offset_right = 668.0
+offset_bottom = 578.0
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 24
+text = "El sendero"
+
+[node name="Estado" type="Label" parent="Mapa"]
+unique_name_in_owner = true
+offset_left = 236.0
+offset_top = 578.0
+offset_right = 669.0
+offset_bottom = 603.0
+theme_override_colors/font_color = Color(0.64, 0.75, 0.7, 1)
+theme_override_font_sizes/font_size = 16
+text = "Disponible"
+
+[node name="Entrar" type="Button" parent="Mapa"]
+unique_name_in_owner = true
+offset_left = 903.0
+offset_top = 551.0
+offset_right = 1098.0
+offset_bottom = 601.0
+mouse_default_cursor_shape = 2
+theme = SubResource("Theme_gold")
+text = "Entrar"
+
+[node name="AyudaMapa" type="Label" parent="Mapa"]
+offset_left = 652.0
+offset_top = 563.0
+offset_right = 875.0
+offset_bottom = 590.0
+theme_override_colors/font_color = Color(0.59, 0.7, 0.69, 1)
+theme_override_font_sizes/font_size = 15
+text = "← / →  Elegir"
+horizontal_alignment = 2
+vertical_alignment = 1
