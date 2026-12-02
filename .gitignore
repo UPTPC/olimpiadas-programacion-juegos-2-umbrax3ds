@@ -1,0 +1,6 @@
+# Archivos que Godot o el editor regeneran localmente.
+.godot/
+/.import/
+/.vscode/
+.DS_Store
+Thumbs.db
