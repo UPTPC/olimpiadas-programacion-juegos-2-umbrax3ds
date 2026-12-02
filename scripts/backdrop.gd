@@ -2,10 +2,27 @@ extends Node2D
 
 const VIEW_SIZE := Vector2(1152.0, 648.0)
 const SKY_SPAN := 4300.0
+const DECORATION_INTERVAL := 1.0 / 30.0
+
+
+class FixedSprites extends Node2D:
+	var texture: Texture2D
+	var areas: Array[Rect2] = []
+	var opacities := PackedFloat32Array()
+
+	func append_at(center: Vector2, size: Vector2, opacity := 1.0) -> void:
+		areas.append(Rect2(center - size * 0.5, size))
+		opacities.append(opacity)
+
+	func _draw() -> void:
+		for index in range(areas.size()):
+			draw_texture_rect(texture, areas[index], false, Color(1, 1, 1, opacities[index]))
 
 var camera_x: float = VIEW_SIZE.x * 0.5
 
 var _clock := 0.0
+var _decoration_elapsed := DECORATION_INTERVAL
+var _last_scroll := -1.0
 var _moving_layers: Array[Node2D] = []
 var _travel_factors := PackedFloat32Array()
 var _mist: Array[Sprite2D] = []
@@ -62,10 +79,21 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_clock += delta
 	var scroll := maxf(camera_x - VIEW_SIZE.x * 0.5, 0.0)
-	for index in range(_moving_layers.size()):
-		_moving_layers[index].position.x = -scroll * _travel_factors[index]
+	if scroll != _last_scroll:
+		# Los planos más cercanos avanzan más. Se conserva la frecuencia de la cámara.
+		_last_scroll = scroll
+		for index in range(_moving_layers.size()):
+			_moving_layers[index].position.x = -scroll * _travel_factors[index]
+
+	# La niebla y el parpadeo cambian despacio y pueden compartir una cadencia menor.
+	_decoration_elapsed += delta
+	if _decoration_elapsed < DECORATION_INTERVAL:
+		return
+	_decoration_elapsed = fmod(_decoration_elapsed, DECORATION_INTERVAL)
 
 	for index in range(_mist.size()):
 		var time_offset := float(index)
@@ -88,16 +116,19 @@ func _build_stars(random: RandomNumberGenerator) -> void:
 		[0.0, 0.25, 1.0],
 		true
 	)
+	var fixed := _fixed_sprites(field, light)
 	for index in range(72):
 		var size := random.randf_range(2.8, 5.6)
 		var position_in_sky := Vector2(
 			random.randf_range(-25.0, 1385.0), random.randf_range(15.0, 318.0)
 		)
-		var star := _sprite(field, light, position_in_sky, Vector2(size, size))
-		star.modulate.a = random.randf_range(0.23, 0.8)
+		var opacity := random.randf_range(0.23, 0.8)
 		if index % 6 == 0:
+			var star := _sprite(field, light, position_in_sky, Vector2(size, size))
 			_stars.append(star)
-			_star_opacity.append(star.modulate.a)
+			_star_opacity.append(opacity)
+		else:
+			fixed.append_at(position_in_sky, Vector2(size, size), opacity)
 
 	for anchor in [Vector2(72, 95), Vector2(571, 122), Vector2(1047, 87), Vector2(1263, 178)]:
 		var ray := Color("#ccded395")
@@ -204,11 +235,25 @@ func _build_reflections(layer: Node2D, random: RandomNumberGenerator) -> void:
 		[0.0, 0.43, 1.0],
 		true
 	)
+	# Cada tramo guarda en un solo lienzo las ondulaciones que comparten textura.
+	var patches: Dictionary[int, FixedSprites] = {}
 	for index in range(64):
 		var x := random.randf_range(-40.0, 3250.0)
 		var y := random.randf_range(465.0, 591.0)
 		var width := random.randf_range(18.0, 188.0)
-		_sprite(layer, glint, Vector2(x, y), Vector2(width, random.randf_range(1.3, 2.8)))
+		var height := random.randf_range(1.3, 2.8)
+		var patch := floori(x / (VIEW_SIZE.x * 0.5))
+		if not patches.has(patch):
+			patches[patch] = _fixed_sprites(layer, glint)
+		patches[patch].append_at(Vector2(x, y), Vector2(width, height))
+
+
+func _fixed_sprites(parent: Node2D, texture: Texture2D) -> FixedSprites:
+	var sprites := FixedSprites.new()
+	sprites.texture = texture
+	sprites.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	parent.add_child(sprites)
+	return sprites
 
 
 func _build_mist() -> void:
