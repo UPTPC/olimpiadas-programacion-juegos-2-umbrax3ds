@@ -1,0 +1,180 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/nivel_editable.gd" id="1_nivel"]
+
+[node name="LaGarganta" type="Node2D"]
+script = ExtResource("1_nivel")
+world_width = 2736
+level_title = "La garganta"
+stage_tint = Color(0.88, 0.98, 0.97, 1)
+
+[node name="Inicio" type="Marker2D" parent="."]
+position = Vector2(120, 508)
+
+[node name="PuntoDeControl" type="Marker2D" parent="."]
+position = Vector2(948, 508)
+
+[node name="Meta" type="Marker2D" parent="."]
+position = Vector2(2628, 508)
+
+[node name="Terreno" type="Node2D" parent="."]
+
+[node name="CornisaDeEntrada" type="ColorRect" parent="Terreno"]
+offset_left = 0.0
+offset_top = 528.0
+offset_right = 528.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Mirador" type="ColorRect" parent="Terreno"]
+offset_left = 864.0
+offset_top = 528.0
+offset_right = 1200.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="RiscoIntermedio" type="ColorRect" parent="Terreno"]
+offset_left = 1200.0
+offset_top = 480.0
+offset_right = 1440.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="RiscoAlto" type="ColorRect" parent="Terreno"]
+offset_left = 1680.0
+offset_top = 432.0
+offset_right = 1920.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Descenso" type="ColorRect" parent="Terreno"]
+offset_left = 1920.0
+offset_top = 528.0
+offset_right = 2160.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="SenderoDeSalida" type="ColorRect" parent="Terreno"]
+offset_left = 2256.0
+offset_top = 528.0
+offset_right = 2736.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Peligros" type="Node2D" parent="."]
+
+[node name="EspinasDelDescenso" type="ColorRect" parent="Peligros"]
+offset_left = 2016.0
+offset_top = 480.0
+offset_right = 2064.0
+offset_bottom = 528.0
+mouse_filter = 2
+color = Color(0.8, 0.32, 0.25, 0.65)
+
+[node name="Luciernagas" type="Node2D" parent="."]
+
+[node name="Luz1" type="Marker2D" parent="Luciernagas"]
+position = Vector2(168, 504)
+
+[node name="Luz2" type="Marker2D" parent="Luciernagas"]
+position = Vector2(312, 504)
+
+[node name="Luz3" type="Marker2D" parent="Luciernagas"]
+position = Vector2(504, 504)
+
+[node name="Luz4" type="Marker2D" parent="Luciernagas"]
+position = Vector2(648, 408)
+
+[node name="Luz5" type="Marker2D" parent="Luciernagas"]
+position = Vector2(792, 408)
+
+[node name="Luz6" type="Marker2D" parent="Luciernagas"]
+position = Vector2(936, 504)
+
+[node name="Luz7" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1032, 504)
+
+[node name="Luz8" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1272, 456)
+
+[node name="Luz9" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1416, 456)
+
+[node name="Luz10" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1512, 360)
+
+[node name="Luz11" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1704, 408)
+
+[node name="Luz12" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1800, 408)
+
+[node name="Luz13" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2040, 408)
+
+[node name="Luz14" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2184, 408)
+
+[node name="Luz15" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2328, 504)
+
+[node name="Luz16" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2616, 408)
+
+[node name="Luz17" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2472, 504)
+
+[node name="Luz18" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2664, 504)
+
+[node name="Enemigos" type="Node2D" parent="."]
+
+[node name="PlaneadorDelMirador" type="Marker2D" parent="Enemigos"]
+position = Vector2(1086, 369)
+metadata/patrulla = 40.0
+metadata/tipo = "volador"
+
+[node name="SombraDelDescenso" type="Marker2D" parent="Enemigos"]
+position = Vector2(1968, 508)
+metadata/patrulla = 16.0
+
+[node name="VigiaDeSalida" type="Marker2D" parent="Enemigos"]
+position = Vector2(2568, 508)
+metadata/patrulla = 0.0
+metadata/tipo = "vigia"
+
+[node name="Faroles" type="Node2D" parent="."]
+
+[node name="FarolDeLaGarganta" type="Marker2D" parent="Faroles"]
+position = Vector2(720, 405)
+
+[node name="FarolDelRisco" type="Marker2D" parent="Faroles"]
+position = Vector2(1556, 365)
+
+[node name="PlataformasMoviles" type="Node2D" parent="."]
+
+[node name="CestaDelRisco" type="Marker2D" parent="PlataformasMoviles"]
+position = Vector2(1542, 506)
+metadata/desplazamiento = Vector2(40, -15)
+metadata/ancho = 100.0
+metadata/tiempo = 3.2
+
+[node name="Carteles" type="Node2D" parent="."]
+
+[node name="SaltoLargo" type="Marker2D" parent="Carteles"]
+position = Vector2(328, 508)
+metadata/texto = "Salta hacia el borde y pulsa Mayús o X en el aire para impulsarte."
+
+[node name="FarolDeImpulso" type="Marker2D" parent="Carteles"]
+position = Vector2(1048, 508)
+metadata/texto = "Los faroles encendidos recuperan tu impulso en el aire."
+
+[node name="AvisoDelVigia" type="Marker2D" parent="Carteles"]
+position = Vector2(2364, 508)
+metadata/texto = "Cuando el vigía ilumine el suelo, salta sobre el haz. Aprovecha la pausa para caer sobre él."
