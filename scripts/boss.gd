@@ -1,6 +1,8 @@
 @tool
 extends Node2D
 
+# Guardián del faro. La partida llama a tick después de mover a Nora.
+# El nodo permanece en el centro de la arena. Solo cambia el desplazamiento local del cuerpo.
 signal changed(health: int, max_health: int)
 signal defeated
 
@@ -15,6 +17,7 @@ const CROWN_HEIGHT := 67.0
 const FLOOR_Y := 19.0
 const STAGGER_TIME := 1.75
 const COLLAPSE_TIME := 1.05
+const DRAW_MARGIN := DASH_LIMIT + 180.0
 
 const INK := Color("171a2b")
 const SHADE := Color("2e2949")
@@ -43,7 +46,7 @@ var _direction := -1.0
 func _process(delta: float) -> void:
 	if not active and not is_defeated:
 		_time += delta
-		queue_redraw()
+		_redraw_in_view()
 
 
 func reset_fight() -> void:
@@ -53,6 +56,7 @@ func reset_fight() -> void:
 	_body_x = 0.0
 	_target_x = 0.0
 	_direction = -1.0
+	_time = 0.0
 	_enter(Phase.DORMANT, 0.0)
 	changed.emit(health, max_health)
 	queue_redraw()
@@ -70,6 +74,7 @@ func tick(delta: float, player: CharacterBody2D) -> void:
 	_time += delta
 	_remaining = maxf(0.0, _remaining - delta)
 
+	# Solo la embestida hace daño y solo el aturdimiento admite un pisotón.
 	match _phase:
 		Phase.ARRIVAL, Phase.WATCH, Phase.RECOIL:
 			if _remaining == 0.0:
@@ -89,8 +94,17 @@ func tick(delta: float, player: CharacterBody2D) -> void:
 				_enter(Phase.FADED, 0.0)
 				is_defeated = true
 				active = false
+				# Borra el dibujo aunque el último fotograma quede fuera de la cámara.
+				queue_redraw()
 				defeated.emit()
-	queue_redraw()
+				return
+	_redraw_in_view()
+
+
+func _redraw_in_view() -> void:
+	# El margen cubre la trayectoria y los efectos a ambos lados del centro de la arena.
+	if Engine.is_editor_hint() or get_viewport_rect().grow(DRAW_MARGIN).has_point(get_global_transform_with_canvas().origin):
+		queue_redraw()
 
 
 func _enter(next: Phase, seconds: float) -> void:
@@ -100,6 +114,7 @@ func _enter(next: Phase, seconds: float) -> void:
 
 
 func _warn(runner: Runner) -> void:
+	# Fija el rumbo al dibujar las flechas y lo mantiene hasta que termine la embestida.
 	var runner_x := runner.global_position.x - global_position.x
 	var heading := 1.0 if runner_x >= _body_x else -1.0
 	_target_x = clampf(runner_x + heading * 106.0, -DASH_LIMIT, DASH_LIMIT)
@@ -115,6 +130,7 @@ func _dash(delta: float, runner: Runner) -> void:
 	var speed := 425.0 + float(max_health - health) * 45.0
 	_body_x = move_toward(_body_x, _target_x, speed * delta)
 	if runner.alive:
+		# La caja barrida cubre el espacio entre dos posiciones del guardián.
 		var hull := Rect2(Vector2(minf(start, _body_x) - BODY_HALF_WIDTH, -62.0),
 			Vector2(absf(_body_x - start) + 2.0 * BODY_HALF_WIDTH, FLOOR_Y + 62.0))
 		var runner_box := runner.hitbox()
@@ -126,19 +142,26 @@ func _dash(delta: float, runner: Runner) -> void:
 
 
 func _check_stomp(runner: Runner) -> void:
+	if runner.velocity.y <= 50.0:
+		return
 	var crown := global_position + Vector2(_body_x, -CROWN_HEIGHT)
 	var feet := runner.hitbox().end.y
 	var previous_feet := runner.previous_feet_y()
-	if runner.velocity.y <= 50.0 or absf(runner.global_position.x - crown.x) > 49.0:
+	if previous_feet > crown.y + 3.0 or feet < crown.y or feet <= previous_feet:
 		return
-	if previous_feet <= crown.y + 3.0 and feet >= crown.y and feet <= crown.y + 21.0:
-		runner.bounce()
-		health -= 1
-		if health == 0:
-			_enter(Phase.COLLAPSE, COLLAPSE_TIME)
-		else:
-			_enter(Phase.RECOIL, 0.66)
-		changed.emit(health, max_health)
+	# Un impulso diagonal puede cruzar el borde de la corona dentro del mismo paso.
+	# Se comprueba el punto del cruce vertical, que es donde ocurrió el contacto.
+	var crossing := clampf((crown.y - previous_feet) / (feet - previous_feet), 0.0, 1.0)
+	var contact_x := lerpf(runner.previous_position.x, runner.global_position.x, crossing)
+	if absf(contact_x - crown.x) > 49.0:
+		return
+	runner.bounce()
+	health -= 1
+	if health == 0:
+		_enter(Phase.COLLAPSE, COLLAPSE_TIME)
+	else:
+		_enter(Phase.RECOIL, 0.66)
+	changed.emit(health, max_health)
 
 
 func _progress() -> float:
@@ -146,6 +169,7 @@ func _progress() -> float:
 
 
 func _draw() -> void:
+	# El color y el movimiento de la silueta nacen de la misma fase que las colisiones.
 	if _phase == Phase.FADED:
 		return
 	if _phase == Phase.WARNING:
