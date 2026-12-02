@@ -185,12 +185,12 @@ position = Vector2(3000, 408)
 [node name="Enemigos" type="Node2D" parent="."]
 
 [node name="VigiaDeLaCaleta" type="Marker2D" parent="Enemigos"]
-position = Vector2(1416, 460)
+position = Vector2(1450, 460)
 metadata/patrulla = 0.0
 metadata/tipo = "vigia"
 
 [node name="PlaneadorDelArrecife" type="Marker2D" parent="Enemigos"]
-position = Vector2(2466, 331)
+position = Vector2(2478, 302)
 metadata/patrulla = 30.0
 metadata/tipo = "volador"
 
