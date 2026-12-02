@@ -11,12 +11,15 @@ const Boss := preload("res://scripts/boss.gd")
 const Gate := preload("res://scripts/puerta_bruma.gd")
 const EnemyScene := preload("res://scenes/personajes/sombra.tscn")
 const BossScene := preload("res://scenes/jefe.tscn")
+const Acechador := preload("res://scripts/acechador.gd")
+const PlataformaMovil := preload("res://scripts/plataforma_movil.gd")
 
 const VIEW_CENTER := Vector2(576, 324)
 const FALL_BOUNDARY := 738.0
 const LIGHT_RADIUS := 24.0
 const BOSS_TRIGGER := 315.0
 const GATE_OFFSET := 320.0
+const DASH_LANTERN_RADIUS := 35.0
 
 enum Mode { PLAY, PAUSE, VICTORY }
 
@@ -39,8 +42,14 @@ var elapsed := 0.0
 
 var _hazards: Array[Rect2] = []
 var _enemy_spawns: Array[Vector3] = []
-var _light_total := 0
+var _acechadores: Array[Acechador] = []
+var _moving_platforms: Array[PlataformaMovil] = []
 var _dash_lanterns: Array[Vector2] = []
+var _resting_lanterns: Dictionary = {}
+var _signs: Array[Marker2D] = []
+var _seen_signs: Dictionary = {}
+var _camera_tremor := 0.0
+var _light_total := 0
 var _spawn: Vector2
 var _checkpoint: Vector2
 var _goal: Vector2
@@ -68,6 +77,8 @@ func _ready() -> void:
 	_goal = _marker_point(^"Meta", Vector2(layout.world_width - 120, 508))
 	var spikes := layout.hazard_rects()
 	_terrain.build(layout.terrain_rects(), spikes)
+	_terrain.modulate = layout.stage_tint
+	_backdrop.modulate = layout.stage_tint.lerp(Color.WHITE, 0.48)
 	for spikes_rect in spikes:
 		var height := minf(19.0, spikes_rect.size.y)
 		var inset := minf(5.0, spikes_rect.size.x * 0.15)
@@ -81,18 +92,8 @@ func _ready() -> void:
 	_lights.found = collected
 	_lights.locations = layout.fireflies()
 	_light_total = _lights.locations.size()
-	for marker in layout.markers_in(^"Faroles"):
-		_dash_lanterns.append(layout.to_local(marker.global_position))
-	_lights.dash_lanterns = _dash_lanterns
-	_enemy_spawns = layout.enemies()
-	for spawn in _enemy_spawns:
-		var enemy: Enemy = EnemyScene.instantiate()
-		enemy.name = "Sombra%d" % (enemies.size() + 1)
-		enemy.position = Vector2(spawn.x, spawn.y)
-		enemy.patrol_left = to_global(enemy.position).x - spawn.z
-		enemy.patrol_right = to_global(enemy.position).x + spawn.z
-		_enemy_holder.add_child(enemy)
-		enemies.append(enemy)
+	_setup_enemies()
+	_setup_parkour()
 	var boss_marker := layout.marker(^"Jefe")
 	if boss_marker != null:
 		_make_boss(layout.to_local(boss_marker.global_position))
@@ -102,7 +103,8 @@ func _ready() -> void:
 	player.jumped.connect(_on_jump)
 	player.light_changed.connect(_ui.update_light)
 	player.dash_changed.connect(_ui.update_dash)
-	player.damaged.connect(_ui.flash_hit)
+	player.dashed.connect(_on_dash)
+	player.damaged.connect(_on_damage)
 	player.z_index = 2
 	_camera.make_current()
 	_ui.pause_requested.connect(_toggle_pause)
@@ -114,10 +116,55 @@ func _ready() -> void:
 	_begin()
 
 
+func _setup_enemies() -> void:
+	for marker in layout.markers_in(^"Enemigos"):
+		var at := layout.to_local(marker.global_position)
+		var kind := str(marker.get_meta("tipo", "sombra"))
+		var range_x := maxf(0.0, float(marker.get_meta("patrulla", 32.0)))
+		if kind == "volador" or kind == "vigia":
+			var watcher := Acechador.new()
+			watcher.name = marker.name
+			watcher.kind = kind
+			watcher.radius = range_x
+			watcher.position = at
+			_enemy_holder.add_child(watcher)
+			_acechadores.append(watcher)
+			continue
+		var enemy: Enemy = EnemyScene.instantiate()
+		enemy.name = marker.name
+		enemy.position = at
+		enemy.patrol_left = to_global(at).x - range_x
+		enemy.patrol_right = to_global(at).x + range_x
+		_enemy_holder.add_child(enemy)
+		enemies.append(enemy)
+		_enemy_spawns.append(Vector3(at.x, at.y, range_x))
+
+
+func _setup_parkour() -> void:
+	for marker in layout.markers_in(^"PlataformasMoviles"):
+		var platform := PlataformaMovil.new()
+		platform.name = marker.name
+		platform.position = layout.to_local(marker.global_position)
+		platform.width = clampf(float(marker.get_meta("ancho", 86.0)), 32.0, 440.0)
+		platform.travel = marker.get_meta("desplazamiento", Vector2(0, -100))
+		platform.period = maxf(0.65, float(marker.get_meta("tiempo", 3.1)))
+		add_child(platform)
+		_moving_platforms.append(platform)
+	for marker in layout.markers_in(^"Faroles"):
+		_dash_lanterns.append(layout.to_local(marker.global_position))
+	_lights.dash_lanterns = _dash_lanterns
+	_lights.resting_lanterns = _resting_lanterns
+	_signs = layout.markers_in(^"Carteles")
+	for signpost in _signs:
+		_lights.guides.append(layout.to_local(signpost.global_position))
+
+
 func _process(delta: float) -> void:
 	if mode == Mode.PLAY:
 		_camera.position.x = lerpf(_camera.position.x, _follow_x(player.position.x), 1.0 - exp(-5.8 * delta))
 		_ui.update_hint(player.position.x, checkpoint_reached, layout.show_tutorial)
+	_camera_tremor = move_toward(_camera_tremor, 0.0, delta * 31.0)
+	_camera.offset = Vector2(sin(elapsed * 125.0), cos(elapsed * 99.0)) * _camera_tremor
 	_backdrop.camera_x = _camera.position.x
 	_lights.camera_x = _camera.position.x
 
@@ -141,15 +188,14 @@ func _physics_process(delta: float) -> void:
 			player.take_hit(to_global(hazard.get_center()).x)
 			return
 	_check_enemies(bounds)
+	for watcher in _acechadores:
+		if watcher.tick(delta, player):
+			_lights.burst(to_local(watcher.global_position), Color("bc8ce9"))
+			_sound.cue("stomp")
 	if not player.alive:
 		return
 	_check_lights(point)
-	if not player.dash_ready:
-		for lantern in _dash_lanterns:
-			if point.distance_squared_to(lantern) <= 35.0 * 35.0:
-				player.recharge_dash()
-				_lights.burst(lantern, Color("91f4de"))
-				break
+	_check_parkour(point)
 	_check_checkpoint(point)
 	_check_boss(delta, point)
 	if player.alive and (_boss == null or _boss_complete) and absf(point.x - _goal.x) < 34.0 and absf(point.y - _goal.y) < 42.0:
@@ -168,6 +214,24 @@ func _check_lights(point: Vector2) -> void:
 			_sound.cue("firefly", collected.size())
 			if collected.size() % 5 == 0:
 				player.restore_light()
+
+
+func _check_parkour(point: Vector2) -> void:
+	for index in _resting_lanterns.keys():
+		if elapsed >= _resting_lanterns[index]:
+			_resting_lanterns.erase(index)
+	if not player.dash_ready:
+		for index in _dash_lanterns.size():
+			if not _resting_lanterns.has(index) and point.distance_to(_dash_lanterns[index]) <= DASH_LANTERN_RADIUS:
+				player.recharge_dash()
+				_resting_lanterns[index] = elapsed + 1.1
+				_lights.burst(_dash_lanterns[index], Color("91f4de"))
+				_sound.cue("charge")
+				break
+	for signpost in _signs:
+		if not _seen_signs.has(signpost) and point.distance_to(to_local(signpost.global_position)) < 57.0:
+			_seen_signs[signpost] = true
+			_ui.notify(str(signpost.get_meta("texto", "")))
 
 
 func _check_checkpoint(point: Vector2) -> void:
@@ -220,6 +284,7 @@ func _check_boss(delta: float, point: Vector2) -> void:
 		return
 	if not _boss_started and point.x >= _boss.position.x - BOSS_TRIGGER:
 		_boss_started = true
+
 		_ui.set_boss_health(_boss.health, _boss.max_health)
 		_ui.notify("Esquiva la embestida y salta sobre el guardián cuando brille en azul")
 	if _boss_started:
@@ -269,13 +334,24 @@ func _begin() -> void:
 		enemies[index].reset_at(to_global(Vector2(spawn.x, spawn.y)))
 	player.reset_at(to_global(_spawn))
 	_camera.position.x = _follow_x(_spawn.x)
+	_camera_tremor = 0.0
 	_lights.checkpoint_lit = false
 	_lights.beacon_lit = false
 	_lights.clear_bursts()
+	_resting_lanterns.clear()
+	_seen_signs.clear()
+	for watcher in _acechadores:
+		watcher.reset_actor()
+	for platform in _moving_platforms:
+		platform.reset_path()
 	_reset_boss()
 	_ui.clear_notification()
 	_ui.update_score(0, _light_total)
+	_ui.update_light(player.light, player.max_light)
+	_ui.update_dash(player.dash_ready)
 	_ui.show_gameplay()
+	_ui.show_chapter(layout.level_title, layout.chapter_intro)
+
 	_set_mode(Mode.PLAY)
 
 
@@ -303,6 +379,10 @@ func _set_mode(next: Mode) -> void:
 	player.active = mode == Mode.PLAY
 	for enemy in enemies:
 		enemy.active = mode == Mode.PLAY
+	for watcher in _acechadores:
+		watcher.active = mode == Mode.PLAY
+	for platform in _moving_platforms:
+		platform.active = mode == Mode.PLAY
 	_lights.animate = mode != Mode.PAUSE
 
 
@@ -314,6 +394,7 @@ func _respawn() -> void:
 	_camera.position.x = _follow_x(target.x)
 	if _boss_started and not _boss_complete:
 		_reset_boss()
+
 	_ui.flash_respawn()
 
 
@@ -328,12 +409,28 @@ func _finish() -> void:
 func _toggle_sound() -> void:
 	_muted = not _muted
 	_sound.set_muted(_muted)
+
 	_ui.set_muted(_muted)
 	mute_changed.emit(_muted)
 
 
 func _on_jump() -> void:
 	_sound.cue("jump")
+
+
+func _on_dash() -> void:
+	_lights.burst(player.position, Color("91f4de"))
+	_sound.cue("dash")
+
+
+func _on_damage() -> void:
+	_camera_tremor = 3.7
+	_ui.flash_hit()
+	_sound.cue("hit")
+
+
+func focus_result() -> void:
+	_ui.focus_result()
 
 
 func _marker_point(path: NodePath, fallback: Vector2) -> Vector2:
