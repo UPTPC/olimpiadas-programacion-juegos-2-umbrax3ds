@@ -22,7 +22,7 @@ func _launch_editor_preview() -> void:
 
 
 func _return_to_title() -> void:
-	get_tree().change_scene_to_file("res://scenes/partida.tscn")
+	get_tree().change_scene_to_file("res://scenes/faro.tscn")
 
 
 func terrain_rects() -> Array[Rect2]:

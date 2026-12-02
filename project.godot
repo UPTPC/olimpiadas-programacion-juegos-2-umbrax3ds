@@ -18,7 +18,7 @@ config/name="Faro de Bruma"
 config/description="Un plataformas 2D de tres niveles, desde el sendero hasta el faro."
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Faro de Bruma - Viaje"
-run/main_scene="res://scenes/partida.tscn"
+run/main_scene="res://scenes/faro.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [display]
