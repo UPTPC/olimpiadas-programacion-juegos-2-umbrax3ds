@@ -1,4 +1,5 @@
 extends Node2D
+## Coordina un nivel: monta sus elementos editables y resuelve sus interacciones.
 
 signal completed
 signal map_requested
@@ -42,12 +43,14 @@ var elapsed := 0.0
 @onready var _music = get_node("/root/Musica")
 
 var _hazards: Array[Rect2] = []
-var _enemy_spawns: Array[Vector3] = []
+var _enemy_spawns: Array[Vector2] = []
 var _acechadores: Array[Acechador] = []
 var _moving_platforms: Array[PlataformaMovil] = []
 var _dash_lanterns: Array[Vector2] = []
+var _fireflies: Array[Vector2] = []
 var _resting_lanterns: Dictionary = {}
 var _signs: Array[Marker2D] = []
+var _sign_positions: Array[Vector2] = []
 var _seen_signs: Dictionary = {}
 var _camera_tremor := 0.0
 var _light_total := 0
@@ -63,6 +66,7 @@ var _seen_enemy_hint := false
 
 
 func configure(level: Nivel, muted := false) -> void:
+	# El mapa o la vista previa F6 inyectan el nivel antes de añadir Partida al árbol.
 	layout = level
 	_muted = muted
 
@@ -80,6 +84,7 @@ func _ready() -> void:
 	_terrain.build(layout.terrain_rects(), spikes)
 	_terrain.modulate = layout.stage_tint
 	_backdrop.modulate = layout.stage_tint.lerp(Color.WHITE, 0.48)
+	# Solo la franja donde están las puntas causa daño. El rectángulo del editor da más contexto.
 	for spikes_rect in spikes:
 		var height := minf(19.0, spikes_rect.size.y)
 		var inset := minf(5.0, spikes_rect.size.x * 0.15)
@@ -91,8 +96,9 @@ func _ready() -> void:
 	_lights.goal = _goal
 	_lights.campsite = _spawn + Vector2(69.0, 20.0)
 	_lights.found = collected
-	_lights.locations = layout.fireflies()
-	_light_total = _lights.locations.size()
+	_fireflies = layout.fireflies()
+	_lights.locations = _fireflies
+	_light_total = _fireflies.size()
 	_setup_enemies()
 	_setup_parkour()
 	var boss_marker := layout.marker(^"Jefe")
@@ -138,10 +144,11 @@ func _setup_enemies() -> void:
 		enemy.patrol_right = to_global(at).x + range_x
 		_enemy_holder.add_child(enemy)
 		enemies.append(enemy)
-		_enemy_spawns.append(Vector3(at.x, at.y, range_x))
+		_enemy_spawns.append(at)
 
 
 func _setup_parkour() -> void:
+	# Los marcadores permiten cambiar trayectorias y recargas sin tocar este controlador.
 	for marker in layout.markers_in(^"PlataformasMoviles"):
 		var platform := PlataformaMovil.new()
 		platform.name = marker.name
@@ -157,35 +164,42 @@ func _setup_parkour() -> void:
 	_lights.resting_lanterns = _resting_lanterns
 	_signs = layout.markers_in(^"Carteles")
 	for signpost in _signs:
-		_lights.guides.append(layout.to_local(signpost.global_position))
+		_sign_positions.append(layout.to_local(signpost.global_position))
+	_lights.guides = _sign_positions
 
 
 func _process(delta: float) -> void:
+	# La cámara se suaviza aquí, aunque los actores interpolen sus pasos de física.
 	if mode == Mode.PLAY:
 		_camera.position.x = lerpf(_camera.position.x, _follow_x(player.position.x), 1.0 - exp(-5.8 * delta))
 		_ui.update_hint(player.position.x, checkpoint_reached, layout.show_tutorial)
-	_camera_tremor = move_toward(_camera_tremor, 0.0, delta * 31.0)
-	_camera.offset = Vector2(sin(elapsed * 125.0), cos(elapsed * 99.0)) * _camera_tremor
+	if _camera_tremor > 0.0:
+		_camera_tremor = move_toward(_camera_tremor, 0.0, delta * 31.0)
+		_camera.offset = Vector2(sin(elapsed * 125.0), cos(elapsed * 99.0)) * _camera_tremor
 	_backdrop.camera_x = _camera.position.x
 	_lights.camera_x = _camera.position.x
 
 
 func _physics_process(delta: float) -> void:
+	# Esta escena tiene prioridad 10: observa las posiciones después de mover a los actores.
 	if mode != Mode.PLAY:
 		return
 	elapsed += delta
 	if not player.alive:
 		return
-	var half_width := player.hitbox().size.x * 0.5
-	player.position.x = clampf(player.position.x, half_width, layout.world_width - half_width)
+	var bounds := player.hitbox()
+	var half_width := bounds.size.x * 0.5
+	var clamped_x := clampf(player.position.x, half_width, layout.world_width - half_width)
+	if clamped_x != player.position.x:
+		player.position.x = clamped_x
+		bounds = player.hitbox()
 	var point := player.position
 	if point.y > FALL_BOUNDARY:
 		player.take_hit(player.global_position.x, true)
 		return
-	var bounds := player.hitbox()
-	bounds.position = to_local(bounds.position)
+	var local_bounds := Rect2(to_local(bounds.position), bounds.size)
 	for hazard in _hazards:
-		if bounds.intersects(hazard):
+		if local_bounds.intersects(hazard):
 			player.take_hit(to_global(hazard.get_center()).x)
 			return
 	_check_enemies(bounds)
@@ -205,7 +219,7 @@ func _physics_process(delta: float) -> void:
 
 func _check_lights(point: Vector2) -> void:
 	for index in _light_total:
-		if collected.has(index):
+		if absf(_fireflies[index].x - point.x) >= LIGHT_RADIUS or collected.has(index):
 			continue
 		var light: Vector2 = _lights.light_position(index)
 		if point.distance_squared_to(light) < LIGHT_RADIUS * LIGHT_RADIUS:
@@ -223,16 +237,16 @@ func _check_parkour(point: Vector2) -> void:
 			_resting_lanterns.erase(index)
 	if not player.dash_ready:
 		for index in _dash_lanterns.size():
-			if not _resting_lanterns.has(index) and point.distance_to(_dash_lanterns[index]) <= DASH_LANTERN_RADIUS:
+			if not _resting_lanterns.has(index) and point.distance_squared_to(_dash_lanterns[index]) <= DASH_LANTERN_RADIUS * DASH_LANTERN_RADIUS:
 				player.recharge_dash()
 				_resting_lanterns[index] = elapsed + 1.1
 				_lights.burst(_dash_lanterns[index], Color("91f4de"))
 				_sound.cue("charge")
 				break
-	for signpost in _signs:
-		if not _seen_signs.has(signpost) and point.distance_to(to_local(signpost.global_position)) < 57.0:
-			_seen_signs[signpost] = true
-			_ui.notify(str(signpost.get_meta("texto", "")))
+	for index in _signs.size():
+		if not _seen_signs.has(index) and point.distance_squared_to(_sign_positions[index]) < 57.0 * 57.0:
+			_seen_signs[index] = true
+			_ui.notify(str(_signs[index].get_meta("texto", "")))
 
 
 func _check_checkpoint(point: Vector2) -> void:
@@ -250,20 +264,22 @@ func _check_checkpoint(point: Vector2) -> void:
 
 
 func _check_enemies(player_bounds: Rect2) -> void:
-	var previous_feet := player.previous_feet_y() - global_position.y
+	var stomp_area := player_bounds.grow(2.0)
+	var contact_area := player_bounds.grow(-2.0)
 	for enemy in enemies:
 		if enemy.defeated:
 			continue
-		var center := to_local(enemy.global_position)
 		var enemy_bounds := enemy.hitbox()
-		enemy_bounds.position = to_local(enemy_bounds.position)
-		var hits_top := player.velocity.y > 55.0 and previous_feet <= enemy_bounds.position.y + 8.0
-		if hits_top and player_bounds.grow(2.0).intersects(enemy_bounds):
+		if not stomp_area.intersects(enemy_bounds):
+			continue
+		# Los pies del paso anterior distinguen una pisada de un golpe por el costado.
+		var hits_top := player.velocity.y > 55.0 and player.previous_feet_y() <= enemy_bounds.position.y + 8.0
+		if hits_top:
 			enemy.defeat()
 			player.bounce()
-			_lights.burst(center)
+			_lights.burst(to_local(enemy.global_position))
 			_sound.cue("stomp")
-		elif player_bounds.grow(-2.0).intersects(enemy_bounds):
+		elif contact_area.intersects(enemy_bounds):
 			player.take_hit(enemy.global_position.x)
 			return
 
@@ -281,6 +297,7 @@ func _make_boss(point: Vector2) -> void:
 
 
 func _check_boss(delta: float, point: Vector2) -> void:
+	# Tras derrotar al Guardián, el propio combate abre la puerta mediante su señal.
 	if _boss == null or _boss_complete:
 		return
 	if not _boss_started and point.x >= _boss.position.x - BOSS_TRIGGER:
@@ -325,17 +342,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _begin() -> void:
+	# Reiniciar borra la partida del nivel. Reaparecer, en cambio, conserva sus hallazgos.
 	collected.clear()
 	checkpoint_reached = false
 	deaths = 0
 	elapsed = 0.0
 	_seen_enemy_hint = false
 	for index in enemies.size():
-		var spawn := _enemy_spawns[index]
-		enemies[index].reset_at(to_global(Vector2(spawn.x, spawn.y)))
+		enemies[index].reset_at(to_global(_enemy_spawns[index]))
 	player.reset_at(to_global(_spawn))
 	_camera.position.x = _follow_x(_spawn.x)
 	_camera_tremor = 0.0
+	_camera.offset = Vector2.ZERO
 	_lights.checkpoint_lit = false
 	_lights.beacon_lit = false
 	_lights.clear_bursts()
@@ -388,6 +406,7 @@ func _set_mode(next: Mode) -> void:
 
 
 func _respawn() -> void:
+	# La luz se repone al volver, pero se conservan las luciérnagas y el punto de control.
 	deaths += 1
 	_sound.cue("death")
 	var target := _checkpoint if checkpoint_reached else _spawn
