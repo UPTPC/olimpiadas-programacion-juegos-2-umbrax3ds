@@ -1,4 +1,5 @@
 extends Control
+## Presenta las páginas del prólogo o el epílogo y avisa al terminar.
 
 signal finished
 
@@ -19,6 +20,7 @@ func _ready() -> void:
 
 
 func show_pages(pages: Array, voice: String) -> void:
+	# El controlador espera finished tanto si se leen todas las páginas como si se saltan.
 	_pages = pages
 	_index = 0
 	$Marco/Voz.text = voice
@@ -60,6 +62,7 @@ func _finish() -> void:
 
 
 func _draw() -> void:
+	# La linterna y las motas se dibujan solo mientras el relato está abierto.
 	draw_rect(Rect2(Vector2.ZERO, size), Color("070f1bea"))
 	var center := Vector2(272, 295)
 	var breath := 0.75 + 0.23 * sin(_elapsed * 2.4)
