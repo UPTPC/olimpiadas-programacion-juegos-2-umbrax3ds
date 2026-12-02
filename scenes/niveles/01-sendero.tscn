@@ -339,3 +339,14 @@ metadata/patrulla = 28.0
 [node name="Sombra6" type="Marker2D" parent="Enemigos"]
 position = Vector2(5400, 508)
 metadata/patrulla = 32.0
+
+[node name="PlaneadorDelRisco" type="Marker2D" parent="Enemigos"]
+position = Vector2(3015, 300)
+metadata/patrulla = 36.0
+metadata/tipo = "volador"
+
+[node name="Carteles" type="Node2D" parent="."]
+
+[node name="ImpulsoDeViaje" type="Marker2D" parent="Carteles"]
+position = Vector2(265, 508)
+metadata/texto = "Pulsa Mayús o X en el aire para impulsarte. Recuperas el impulso al aterrizar."

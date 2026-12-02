@@ -40,6 +40,7 @@ var elapsed := 0.0
 var _hazards: Array[Rect2] = []
 var _enemy_spawns: Array[Vector3] = []
 var _light_total := 0
+var _dash_lanterns: Array[Vector2] = []
 var _spawn: Vector2
 var _checkpoint: Vector2
 var _goal: Vector2
@@ -80,6 +81,9 @@ func _ready() -> void:
 	_lights.found = collected
 	_lights.locations = layout.fireflies()
 	_light_total = _lights.locations.size()
+	for marker in layout.markers_in(^"Faroles"):
+		_dash_lanterns.append(layout.to_local(marker.global_position))
+	_lights.dash_lanterns = _dash_lanterns
 	_enemy_spawns = layout.enemies()
 	for spawn in _enemy_spawns:
 		var enemy: Enemy = EnemyScene.instantiate()
@@ -140,6 +144,12 @@ func _physics_process(delta: float) -> void:
 	if not player.alive:
 		return
 	_check_lights(point)
+	if not player.dash_ready:
+		for lantern in _dash_lanterns:
+			if point.distance_squared_to(lantern) <= 35.0 * 35.0:
+				player.recharge_dash()
+				_lights.burst(lantern, Color("91f4de"))
+				break
 	_check_checkpoint(point)
 	_check_boss(delta, point)
 	if player.alive and (_boss == null or _boss_complete) and absf(point.x - _goal.x) < 34.0 and absf(point.y - _goal.y) < 42.0:
