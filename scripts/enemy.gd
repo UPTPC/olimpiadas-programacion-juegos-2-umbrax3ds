@@ -1,8 +1,10 @@
 @tool
 extends CharacterBody2D
 
+# Sombra terrestre. La escena contiene la colisión y la partida resuelve los pisotones.
 const HITBOX_SIZE := Vector2(36.0, 28.0)
 const DISSOLVE_DURATION := 0.29
+const DRAW_MARGIN := 64.0
 
 const INK := Color("202036")
 const BODY := Color("745589")
@@ -18,6 +20,9 @@ var patrol_right := INF
 var active := true
 var defeated := false
 
+@onready var _body: CollisionShape2D = $Cuerpo
+@onready var _body_rectangle := _body.shape as RectangleShape2D
+
 var _direction := -1.0
 var _animation_time := 0.0
 var _dissolve_left := 0.0
@@ -28,23 +33,21 @@ func _ready() -> void:
 
 
 func hitbox() -> Rect2:
-	var body: CollisionShape2D = $Cuerpo
-	var rectangle := body.shape as RectangleShape2D
-	var size := rectangle.size if rectangle != null else HITBOX_SIZE
-	return Rect2(body.global_position - size * 0.5, size)
+	var size := _body_rectangle.size if _body_rectangle != null else HITBOX_SIZE
+	return Rect2(_body.global_position - size * 0.5, size)
 
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or not active:
 		return
 	if defeated:
+		if not visible:
+			return
 		_dissolve_left = maxf(0.0, _dissolve_left - delta)
 		if _dissolve_left == 0.0:
 			hide()
 		else:
-			queue_redraw()
-		return
-	if not active:
+			_redraw_in_view()
 		return
 
 	_animation_time += delta
@@ -52,12 +55,19 @@ func _physics_process(delta: float) -> void:
 		_direction = 1.0
 	elif global_position.x >= patrol_right:
 		_direction = -1.0
-	velocity.x = _direction * patrol_speed
+	# Los extremos son globales. Un recorrido de ancho cero deja una sombra quieta.
+	velocity.x = _direction * patrol_speed if patrol_right > patrol_left else 0.0
 	velocity.y = minf(velocity.y + gravity * delta, 780.0)
 	move_and_slide()
 	if is_on_wall():
 		_direction = -_direction
-	queue_redraw()
+	_redraw_in_view()
+
+
+func _redraw_in_view() -> void:
+	# Solo se omite el dibujo. Posición, colisiones y reloj siguen actualizándose.
+	if get_viewport_rect().grow(DRAW_MARGIN).has_point(get_global_transform_with_canvas().origin):
+		queue_redraw()
 
 
 func defeat() -> void:
@@ -66,12 +76,14 @@ func defeat() -> void:
 	defeated = true
 	_dissolve_left = DISSOLVE_DURATION
 	velocity = Vector2.ZERO
+	# La sombra sigue como nodo para poder reaparecer cuando se reinicie el nivel.
 	collision_layer = 0
-	queue_redraw()
+	_redraw_in_view()
 
 
 func reset_at(where: Vector2) -> void:
 	global_position = where
+	reset_physics_interpolation()
 	velocity = Vector2.ZERO
 	_direction = -1.0
 	defeated = false
@@ -82,6 +94,7 @@ func reset_at(where: Vector2) -> void:
 
 
 func _draw() -> void:
+	# Silueta animada en coordenadas locales, con la sombra pegada al suelo.
 	if defeated:
 		_draw_dissolve()
 		return
