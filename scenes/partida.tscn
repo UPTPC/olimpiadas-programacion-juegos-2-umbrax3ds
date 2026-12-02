@@ -29,6 +29,7 @@ script = ExtResource("4_lights")
 [node name="Exploradora" parent="." instance=ExtResource("5_player")]
 
 [node name="Camara" type="Camera2D" parent="."]
+physics_interpolation_mode = 2
 position = Vector2(576, 324)
 
 [node name="Sonido" type="Node" parent="."]

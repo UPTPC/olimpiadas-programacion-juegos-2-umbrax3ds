@@ -1,4 +1,5 @@
 extends AnimatableBody2D
+## Grúa que transporta a Nora siguiendo el recorrido definido en un marcador.
 
 var width := 86.0
 var travel := Vector2(0, -100)
@@ -14,6 +15,7 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
 	sync_to_physics = false
+	# Se mueve antes que Nora, para que move_and_slide reciba la velocidad actual del piso.
 	process_physics_priority = -20
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(width, 15)
@@ -26,11 +28,13 @@ func _ready() -> void:
 func reset_path() -> void:
 	_time = 0.0
 	position = _home
+	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:
 	if active:
 		_time = fposmod(_time + delta, period)
+		# El coseno frena en los extremos y evita un cambio brusco de sentido.
 		position = _home + travel * (0.5 - 0.5 * cos(TAU * _time / period))
 
 
