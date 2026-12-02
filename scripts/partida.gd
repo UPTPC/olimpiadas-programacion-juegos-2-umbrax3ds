@@ -96,6 +96,9 @@ func _ready() -> void:
 
 	player.died.connect(_respawn)
 	player.jumped.connect(_on_jump)
+	player.light_changed.connect(_ui.update_light)
+	player.dash_changed.connect(_ui.update_dash)
+	player.damaged.connect(_ui.flash_hit)
 	player.z_index = 2
 	_camera.make_current()
 	_ui.pause_requested.connect(_toggle_pause)
@@ -125,7 +128,7 @@ func _physics_process(delta: float) -> void:
 	player.position.x = clampf(player.position.x, half_width, layout.world_width - half_width)
 	var point := player.position
 	if point.y > FALL_BOUNDARY:
-		player.take_hit(player.global_position.x)
+		player.take_hit(player.global_position.x, true)
 		return
 	var bounds := player.hitbox()
 	bounds.position = to_local(bounds.position)
@@ -153,6 +156,8 @@ func _check_lights(point: Vector2) -> void:
 			_lights.burst(light)
 			_ui.update_score(collected.size(), _light_total)
 			_sound.cue("firefly", collected.size())
+			if collected.size() % 5 == 0:
+				player.restore_light()
 
 
 func _check_checkpoint(point: Vector2) -> void:
@@ -162,6 +167,8 @@ func _check_checkpoint(point: Vector2) -> void:
 	if not checkpoint_reached and absf(point.x - _checkpoint.x) < 29 and absf(point.y - _checkpoint.y) < 80:
 		checkpoint_reached = true
 		_lights.checkpoint_lit = true
+		player.restore_light(player.max_light)
+		player.recharge_dash()
 		_lights.burst(_checkpoint + Vector2(14, -45))
 		_ui.notify("Punto de control encendido")
 		_sound.cue("checkpoint")
