@@ -1,11 +1,8 @@
 extends Node
 
 const SAMPLE_RATE := 12000
-const AMBIENT_LENGTH := 12.8
-const AMBIENT_LEVEL := -15.0
 const EFFECT_LEVEL := -7.0
 
-var _ambient: AudioStreamPlayer
 var _effects: Dictionary[String, AudioStreamPlayer] = {}
 var _muted := false
 var _playback_enabled := false
@@ -41,6 +38,18 @@ func _ready() -> void:
 		Tone.new(0.0, 0.18, 145.0, 46.0, 0.59),
 		Tone.new(0.0, 0.075, 357.0, 94.0, 0.22),
 	])
+	_add_cue("dash", 0.22, 0.22, [
+		Tone.new(0.0, 0.22, 172.0, 730.0, 0.36),
+		Tone.new(0.02, 0.16, 244.0, 938.0, 0.14),
+	])
+	_add_cue("charge", 0.40, 0.13, [
+		Tone.new(0.0, 0.24, 587.33, 587.33, 0.30),
+		Tone.new(0.08, 0.30, 1174.66, 1174.66, 0.19),
+	])
+	_add_cue("hit", 0.26, 0.32, [
+		Tone.new(0.0, 0.25, 245.0, 98.0, 0.42),
+		Tone.new(0.008, 0.14, 156.0, 61.0, 0.18),
+	])
 	_add_cue("checkpoint", 0.92, 0.11, [
 		Tone.new(0.0, 0.64, 293.66, 293.66, 0.32),
 		Tone.new(0.075, 0.68, 440.0, 440.0, 0.27),
@@ -62,19 +71,8 @@ func _ready() -> void:
 		Tone.new(0.65, 0.79, 369.99, 369.99, 0.14),
 	])
 
-	_ambient = AudioStreamPlayer.new()
-	_ambient.name = "Ambient"
-	_ambient.stream = _create_ambient()
-	_ambient.volume_db = AMBIENT_LEVEL if not _muted else -80.0
-	add_child(_ambient)
-	if _playback_enabled:
-		_ambient.play()
-
-
 func _exit_tree() -> void:
-	var players := _effects.values()
-	players.append(_ambient)
-	for player in players:
+	for player in _effects.values():
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
@@ -91,8 +89,6 @@ func cue(kind: String, count: int = 0) -> void:
 
 func set_muted(muted: bool) -> void:
 	_muted = muted
-	if is_instance_valid(_ambient):
-		_ambient.volume_db = -80.0 if muted else AMBIENT_LEVEL
 	if muted:
 		for sound in _effects.values():
 			sound.stop()
@@ -111,35 +107,6 @@ func _add_cue(kind: String, duration: float, harmonics: float, tones: Array[Tone
 	sound.max_polyphony = 3
 	add_child(sound)
 	_effects[kind] = sound
-
-
-func _create_ambient() -> AudioStreamWAV:
-	var samples := PackedFloat32Array()
-	var length := roundi(AMBIENT_LENGTH * SAMPLE_RATE)
-	samples.resize(length)
-	var drone := roundf(73.42 * AMBIENT_LENGTH)
-	var fifth := roundf(110.0 * AMBIENT_LENGTH)
-	var overtone := roundf(220.0 * AMBIENT_LENGTH)
-	var color := roundf(261.63 * AMBIENT_LENGTH)
-	var phase_step := TAU / float(length)
-	for index in range(length):
-		var phase := float(index) * phase_step
-		var swell := cos(phase - 0.5)
-		var drone_phase := phase * drone
-		var sample := sin(drone_phase + sin(phase * 2.0) * 0.21) * (0.145 + swell * 0.033)
-		sample += sin(drone_phase * 2.0) * 0.045
-		sample += sin(phase * fifth + cos(phase) * 0.13) * (0.077 + sin(phase) * 0.029)
-		sample += sin(phase * overtone) * (0.022 + swell * 0.011)
-		sample += sin(phase * (overtone + 11.0)) * 0.012
-		sample += sin(phase * color) * (0.013 - swell * 0.009)
-		samples[index] = sample
-
-	_mix_tone(samples, Tone.new(1.75, 2.05, 440.0, 439.8, 0.050), 0.18, 0.30)
-	_mix_tone(samples, Tone.new(3.1, 2.3, 523.25, 523.05, 0.040), 0.19, 0.35)
-	_mix_tone(samples, Tone.new(6.65, 2.4, 392.0, 391.8, 0.045), 0.17, 0.31)
-	_mix_tone(samples, Tone.new(8.1, 2.4, 329.63, 329.43, 0.048), 0.16, 0.44)
-	_mix_tone(samples, Tone.new(9.85, 2.65, 293.66, 293.46, 0.057), 0.13, 0.43)
-	return _create_stream(samples, true)
 
 
 func _mix_tone(samples: PackedFloat32Array, tone: Tone, harmonics: float,
