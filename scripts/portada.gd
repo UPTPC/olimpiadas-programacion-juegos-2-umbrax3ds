@@ -4,6 +4,7 @@ const VIEW := Vector2(1152, 648)
 const MOON := Vector2(815, 173)
 const BEACON := Vector2(900, 219)
 const LANTERN := Vector2(696, 501)
+const MOTION_INTERVAL := 1.0 / 30.0
 
 var _sky: GradientTexture2D
 var _water: GradientTexture2D
@@ -11,7 +12,13 @@ var _indigo: GradientTexture2D
 var _lavender: GradientTexture2D
 var _amber: GradientTexture2D
 var _haze: GradientTexture2D
-var _effects: Control
+var _effects: Node2D
+var _beam: Node2D
+var _tower_glow: Sprite2D
+var _lantern_glow: Sprite2D
+var _sea_mist: Sprite2D
+var _shore_mist: Sprite2D
+var _embers: Array[Sprite2D] = []
 var _time := 0.0
 var _frame_wait := 0.0
 
@@ -41,21 +48,23 @@ func _ready() -> void:
 		[Color("#b6b1c45c"), Color("#a6a4bf3e"), Color("#6b83a827"), Color("#6b83a800")],
 		[0.0, 0.30, 0.73, 1.0], true
 	)
-	_effects = Control.new()
-	_effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_effects)
-	_effects.draw.connect(_draw_motion)
+	_build_motion()
+	_update_motion()
+	visibility_changed.connect(_sync_motion_visibility)
+	_sync_motion_visibility()
 	queue_redraw()
 
 
+func _sync_motion_visibility() -> void:
+	set_process(is_visible_in_tree())
+
+
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
-		return
 	_time += delta
 	_frame_wait += delta
-	if _frame_wait >= 1.0 / 30.0:
-		_frame_wait = 0.0
-		_effects.queue_redraw()
+	if _frame_wait >= MOTION_INTERVAL:
+		_frame_wait = fmod(_frame_wait, MOTION_INTERVAL)
+		_update_motion()
 
 
 func _draw() -> void:
@@ -245,37 +254,60 @@ func _draw_keeper() -> void:
 	draw_rect(Rect2(LANTERN - Vector2(4, 4), Vector2(8, 10)), Color("#ffd38b"))
 
 
-func _draw_motion() -> void:
-	var angle := sin(_time * 0.47 + 0.30) * 0.16 - 0.07
-	var toward := Vector2.from_angle(angle)
-	var across := toward.orthogonal()
+func _build_motion() -> void:
+	_effects = Node2D.new()
+	add_child(_effects)
+	_beam = Node2D.new()
+	_beam.position = BEACON + Vector2(19, 0)
+	_effects.add_child(_beam)
+	# La luz gira alrededor de la linterna. Sus vértices y degradados se crean una vez.
 	for layer in range(3):
 		var spread := 31.0 - layer * 9.0
-		var start := BEACON + Vector2(19, 0)
-		var end := start + toward * (326.0 - layer * 22.0)
+		var reach := 326.0 - layer * 22.0
 		var intensity := 0.08 + layer * 0.042
-		_effects.draw_polygon(PackedVector2Array([
-			start - across * 7.0, end - across * spread, end + across * spread, start + across * 7.0,
-		]), PackedColorArray([
+		var ray := Polygon2D.new()
+		ray.polygon = PackedVector2Array([
+			Vector2(0, -7), Vector2(reach, -spread), Vector2(reach, spread), Vector2(0, 7),
+		])
+		ray.vertex_colors = PackedColorArray([
 			Color(1.0, 0.79, 0.54, intensity), Color(1.0, 0.83, 0.62, 0.0),
 			Color(1.0, 0.83, 0.62, 0.0), Color(1.0, 0.79, 0.54, intensity),
-		]))
-	var pulse := 0.65 + sin(_time * 2.2) * 0.09 + sin(_time * 5.9) * 0.04
-	_moving_glow(_amber, BEACON, Vector2(134, 125), Color(1.0, 0.87, 0.68, pulse))
-	_moving_glow(_amber, LANTERN, Vector2(112, 98), Color(1.0, 0.81, 0.48, pulse * 0.84))
-	_moving_glow(_haze, Vector2(880 + sin(_time * 0.28) * 66.0, 466),
-		Vector2(812, 77), Color(0.86, 0.91, 1.0, 0.45))
-	_moving_glow(_haze, Vector2(679 - cos(_time * 0.26) * 71.0, 553),
-		Vector2(1056, 106), Color(0.82, 0.86, 1.0, 0.36))
+		])
+		_beam.add_child(ray)
+	_tower_glow = _motion_sprite(_amber, Vector2(134, 125))
+	_tower_glow.position = BEACON
+	_lantern_glow = _motion_sprite(_amber, Vector2(112, 98))
+	_lantern_glow.position = LANTERN
+	_sea_mist = _motion_sprite(_haze, Vector2(812, 77), Color(0.86, 0.91, 1.0, 0.45))
+	_shore_mist = _motion_sprite(_haze, Vector2(1056, 106), Color(0.82, 0.86, 1.0, 0.36))
+	var ember := _gradient(
+		[Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)], [0.0, 0.54, 1.0], true
+	)
 	for index in range(12):
+		_embers.append(_motion_sprite(ember, Vector2(3.0, 3.0), Color(1.0, 0.78, 0.51)))
+
+
+func _update_motion() -> void:
+	# El seno suaviza ambos extremos del barrido y las variaciones de la llama.
+	_beam.rotation = sin(_time * 0.47 + 0.30) * 0.16 - 0.07
+	var pulse := 0.65 + sin(_time * 2.2) * 0.09 + sin(_time * 5.9) * 0.04
+	_tower_glow.modulate = Color(1.0, 0.87, 0.68, pulse)
+	_lantern_glow.modulate = Color(1.0, 0.81, 0.48, pulse * 0.84)
+	_sea_mist.position = Vector2(880 + sin(_time * 0.28) * 66.0, 466)
+	_shore_mist.position = Vector2(679 - cos(_time * 0.26) * 71.0, 553)
+	for index in range(_embers.size()):
 		var drift := sin(_time * 0.61 + index * 1.5) * 12.0
-		var light := 0.18 + sin(_time * 0.94 + index * 2.3) * 0.16
-		var position := Vector2(598.0 + index * 46.0 + drift, 396.0 + (index * 79 % 180) + drift * 0.4)
-		_effects.draw_circle(position, 1.25, Color(1.0, 0.78, 0.51, light), true, -1.0, true)
+		_embers[index].position = Vector2(598.0 + index * 46.0 + drift, 396.0 + (index * 79 % 180) + drift * 0.4)
+		_embers[index].modulate.a = 0.18 + sin(_time * 0.94 + index * 2.3) * 0.16
 
 
-func _moving_glow(texture: Texture2D, center: Vector2, extent: Vector2, tint: Color) -> void:
-	_effects.draw_texture_rect(texture, Rect2(center - extent * 0.5, extent), false, tint)
+func _motion_sprite(texture: Texture2D, extent: Vector2, tint := Color.WHITE) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.scale = extent / texture.get_size()
+	sprite.modulate = tint
+	_effects.add_child(sprite)
+	return sprite
 
 
 func _cloud(texture: Texture2D, center: Vector2, extent: Vector2, rotation: float, tint := Color.WHITE) -> void:
