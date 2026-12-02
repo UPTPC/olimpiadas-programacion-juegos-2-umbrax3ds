@@ -245,3 +245,8 @@ metadata/patrulla = 24.0
 [node name="Sombra3" type="Marker2D" parent="Enemigos"]
 position = Vector2(2664, 508)
 metadata/patrulla = 28.0
+
+[node name="PlaneadorDeLasRuinas" type="Marker2D" parent="Enemigos"]
+position = Vector2(2078, 276)
+metadata/patrulla = 30.0
+metadata/tipo = "volador"

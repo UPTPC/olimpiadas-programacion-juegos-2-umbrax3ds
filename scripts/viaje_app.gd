@@ -6,7 +6,7 @@ const SAVE_PATH := "user://progreso.cfg"
 const LEVELS: Array[PackedScene] = [
 	preload("res://scenes/niveles/01-sendero.tscn"),
 	preload("res://scenes/niveles/02-ruinas.tscn"),
-	preload("res://scenes/niveles/03-faro.tscn"),
+	preload("res://scenes/niveles/06-faro.tscn"),
 ]
 const GAME := preload("res://scenes/partida.tscn")
 
