@@ -1,4 +1,5 @@
 extends Node
+## Enlaza portada, mapa, relato y partida. Guarda los niveles superados.
 
 const Partida := preload("res://scripts/partida.gd")
 const Nivel := preload("res://scripts/nivel_editable.gd")
@@ -55,6 +56,7 @@ func _show_map() -> void:
 
 
 func _launch(index: int) -> void:
+	# cleared es el número de niveles terminados y también el índice del siguiente destino.
 	if index < 0 or index >= LEVELS.size() or index > cleared or _pending >= 0 or is_instance_valid(current_run):
 		return
 	selected = index
@@ -63,13 +65,17 @@ func _launch(index: int) -> void:
 	if index == 0 and not _prologue_seen:
 		_prologue_seen = true
 		_pending = index
+		_sky.show()
+		_sky.process_mode = Node.PROCESS_MODE_INHERIT
 		_story.show_pages(Relato.PROLOGUE, "Prólogo · Nora")
 		return
 	_open_stage(index)
 
 
 func _open_stage(index: int) -> void:
+	# Cada entrada crea una partida nueva. El avance en el mapa pertenece a este nodo.
 	_sky.hide()
+	_sky.process_mode = Node.PROCESS_MODE_DISABLED
 	var game: Partida = GAME.instantiate()
 	var layout: Nivel = LEVELS[index].instantiate()
 	if layout.chapter_intro.is_empty():
@@ -95,6 +101,7 @@ func _on_completed(index: int) -> void:
 
 
 func _on_story_finished() -> void:
+	# El prólogo tiene un nivel pendiente. El epílogo devuelve el control a la victoria.
 	if _pending >= 0:
 		var index := _pending
 		_pending = -1
@@ -109,13 +116,16 @@ func _on_mute_changed(muted: bool) -> void:
 
 
 func _show_menu() -> void:
-	_sky.show()
+	# Portada y mapa son opacos. Este fondo solo se necesita detrás del prólogo.
+	_sky.hide()
+	_sky.process_mode = Node.PROCESS_MODE_DISABLED
 	get_node("/root/Musica").play_theme("menu")
 	_menu.process_mode = Node.PROCESS_MODE_INHERIT
 	_menu.show()
 
 
 func _load_progress() -> void:
+	# Se valida el dato antes de convertirlo en un índice del mapa.
 	if not persist_progress or not FileAccess.file_exists(SAVE_PATH):
 		return
 	var config := ConfigFile.new()
