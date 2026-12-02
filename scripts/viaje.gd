@@ -4,26 +4,27 @@ signal map_requested
 signal level_requested(index: int)
 signal title_requested
 
-const LEVELS := ["El sendero", "Las ruinas", "El faro"]
+const LEVELS := ["El sendero", "Las ruinas", "La garganta", "Las grúas", "El arrecife", "El faro"]
 const GOLD := Color("#e3b66f")
 const DIM_GOLD := Color("#aa936d")
 const BONE := Color("#e4ecdf")
 const MUTED_INK := Color("#a2b9b5")
 const SHORE := [
 	Vector2(0, 42), Vector2(59, 61), Vector2(110, 59), Vector2(160, 72),
-	Vector2(208, 84), Vector2(247, 104), Vector2(287, 100), Vector2(330, 116),
+	Vector2(208, 84), Vector2(247, 104), Vector2(287, 100), Vector2(330, 123),
 	Vector2(359, 110), Vector2(405, 84), Vector2(453, 74), Vector2(486, 84),
-	Vector2(523, 81), Vector2(559, 105), Vector2(605, 117), Vector2(632, 146),
-	Vector2(672, 155), Vector2(717, 138), Vector2(754, 145), Vector2(791, 120),
-	Vector2(817, 118), Vector2(844, 101), Vector2(877, 109), Vector2(909, 136),
-	Vector2(938, 147), Vector2(958, 174), Vector2(991, 174), Vector2(1044, 204),
+	Vector2(523, 91), Vector2(559, 111), Vector2(597, 112), Vector2(625, 149),
+	Vector2(659, 182), Vector2(687, 205), Vector2(715, 233), Vector2(752, 251),
+	Vector2(785, 242), Vector2(810, 210), Vector2(825, 188), Vector2(847, 146),
+	Vector2(865, 109), Vector2(887, 92), Vector2(909, 91), Vector2(938, 102),
+	Vector2(962, 126), Vector2(994, 134), Vector2(1044, 165),
 ]
 
 @export_group("Colores del mapa")
-@export var ocean_color := Color("#1a3545")
-@export var land_color := Color("#284747")
-@export var coast_color := Color("#5c796d")
-@export var contour_color := Color("#85a39431")
+@export var ocean_color := Color("#242c49")
+@export var land_color := Color("#2a454c")
+@export var coast_color := Color("#6a877e")
+@export var contour_color := Color("#9bb7aa2f")
 
 @onready var _title: Control = $Inicio
 @onready var _map: Control = $Mapa
@@ -36,8 +37,10 @@ const SHORE := [
 @onready var _progress: Label = %Progreso
 @onready var _chosen: Label = %NivelElegido
 @onready var _status: Label = %Estado
-@onready var _markers: Array[Button] = [%Sendero, %Ruinas, %Faro]
-@onready var _names: Array[Label] = [%NombreSendero, %NombreRuinas, %NombreFaro]
+@onready var _markers: Array[Button] = [%Sendero, %Ruinas, %Garganta, %Gruas, %Arrecife, %Faro]
+@onready var _names: Array[Label] = [
+	%NombreSendero, %NombreRuinas, %NombreGarganta, %NombreGruas, %NombreArrecife, %NombreFaro
+]
 
 var _selected := 0
 var _unlocked := 1
@@ -144,6 +147,10 @@ func _refresh_selection() -> void:
 			fill = GOLD if selected else Color("#24383c")
 			border = Color("#f3d3a0") if selected else DIM_GOLD
 			ink = Color("#1a292e") if selected else BONE
+		var state_text := "Bloqueado"
+		if unlocked:
+			state_text = "Completado" if index < _cleared else "Disponible"
+		button.tooltip_text = "%s · %s" % [LEVELS[index], state_text]
 
 		button.add_theme_stylebox_override("normal", _marker_style(fill, border))
 		button.add_theme_stylebox_override("hover", _marker_style(fill.lightened(0.14), border.lightened(0.16)))
@@ -188,12 +195,15 @@ func _draw_map() -> void:
 	_art.draw_colored_polygon(_land, land_color)
 	_art.draw_polyline(PackedVector2Array(SHORE), coast_color, 2.0, true)
 	_draw_ink()
-	_draw_forest(Vector2(126, 195), Vector2(100, 65), 22, 81)
-	_draw_forest(Vector2(356, 178), Vector2(75, 43), 13, 26)
-	_draw_forest(Vector2(597, 337), Vector2(162, 45), 32, 42)
-	_draw_forest(Vector2(899, 307), Vector2(72, 51), 16, 72)
-	_draw_ruins(Vector2(503, 198))
-	_draw_lighthouse(Vector2(839, 120))
+	_draw_forest(Vector2(84, 200), Vector2(65, 52), 21, 81)
+	_draw_forest(Vector2(321, 341), Vector2(80, 54), 18, 26)
+	_draw_forest(Vector2(570, 353), Vector2(98, 43), 23, 42)
+	_draw_forest(Vector2(912, 325), Vector2(126, 61), 23, 72)
+	_draw_ruins(Vector2(266, 151))
+	_draw_gorge(Vector2(418, 234))
+	_draw_cranes(Vector2(572, 137))
+	_draw_reef(Vector2(730, 209))
+	_draw_lighthouse(Vector2(902, 104))
 	_draw_trails()
 	for index in range(_markers.size()):
 		var corner := _marker_center(index) + Vector2(29, -24)
@@ -215,9 +225,9 @@ func _draw_ink() -> void:
 			_art.draw_circle(dot, random.randf_range(0.5, 1.25), Color("#b2c3ab29"), true, -1.0, true)
 		elif index % 3 == 0:
 			_art.draw_line(dot, dot + Vector2(random.randf_range(4.0, 22.0), 0), Color("#83abb02c"), 1.0)
-	_draw_contours(Vector2(120, 301), Vector2(157, 105), 0.25)
-	_draw_contours(Vector2(405, 208), Vector2(155, 69), 1.8)
-	_draw_contours(Vector2(747, 360), Vector2(226, 112), 0.75)
+	_draw_contours(Vector2(106, 291), Vector2(147, 102), 0.25)
+	_draw_contours(Vector2(406, 210), Vector2(155, 87), 1.8)
+	_draw_contours(Vector2(681, 361), Vector2(218, 130), 0.75)
 	_draw_contours(Vector2(989, 301), Vector2(151, 82), 3.4)
 
 
@@ -278,12 +288,62 @@ func _draw_ruins(origin: Vector2) -> void:
 	_art.draw_rect(Rect2(origin + Vector2(43, -28), Vector2(9, 27)), rock.darkened(0.13))
 
 
+func _draw_gorge(origin: Vector2) -> void:
+	var edge := PackedVector2Array([
+		origin + Vector2(-49, -64), origin + Vector2(-24, -55), origin + Vector2(-24, -35),
+		origin + Vector2(6, -30), origin + Vector2(-11, -16), origin + Vector2(23, -1),
+		origin + Vector2(17, 14), origin + Vector2(51, 26), origin + Vector2(29, 6),
+		origin + Vector2(38, -8), origin + Vector2(13, -24), origin + Vector2(22, -41),
+		origin + Vector2(-8, -49), origin + Vector2(-7, -63), origin + Vector2(-32, -79),
+	])
+	_art.draw_colored_polygon(edge, Color("#1c3242"))
+	_art.draw_polyline(edge, Color("#779197a0"), 1.5, true)
+	_art.draw_polyline(PackedVector2Array([
+		origin + Vector2(-27, -68), origin + Vector2(-15, -56), origin + Vector2(-17, -42),
+		origin + Vector2(11, -36), origin + Vector2(3, -20), origin + Vector2(29, -7),
+		origin + Vector2(24, 8), origin + Vector2(43, 22),
+	]), Color("#4d7b8b"), 2.0, true)
+
+
+func _draw_cranes(origin: Vector2) -> void:
+	var metal := Color("#a19a88")
+	_art.draw_line(origin + Vector2(-58, 7), origin + Vector2(57, 7), Color("#818e8d"), 4.0, true)
+	_art.draw_line(origin + Vector2(-47, 12), origin + Vector2(48, 12), Color("#22343e"), 2.0, true)
+	for spec in [Vector2(-35, 59), Vector2(22, 43)]:
+		var base := origin + Vector2(spec.x, 7)
+		var tip := base + Vector2(0, -spec.y)
+		var end := tip + Vector2(43, 8)
+		_art.draw_line(base, tip, metal, 3.0, true)
+		_art.draw_line(tip, end, metal, 2.5, true)
+		_art.draw_line(base - Vector2(0, spec.y * 0.53), tip + Vector2(22, 4), metal, 1.25, true)
+		_art.draw_line(end, end + Vector2(0, 23), Color("#acb8ad"), 1.25, true)
+		_art.draw_rect(Rect2(end + Vector2(-3, 23), Vector2(6, 5)), metal)
+		_art.draw_line(base + Vector2(-7, -9), base + Vector2(7, -9), metal, 1.7, true)
+
+
+func _draw_reef(origin: Vector2) -> void:
+	for ring in range(3):
+		var wake := PackedVector2Array()
+		for index in range(31):
+			var angle := -0.4 + float(index) * 0.156
+			var bump := 1.0 + sin(angle * 4.0) * 0.14
+			wake.append(origin + Vector2.from_angle(angle) * Vector2(43.0 + ring * 10.0, 18.0 + ring * 5.0) * bump)
+		_art.draw_polyline(wake, Color("#78bcb46c"), 1.3, true)
+	for rock in [Vector2(-27, 4), Vector2(-4, -9), Vector2(26, 3)]:
+		var point: Vector2 = origin + rock
+		_art.draw_colored_polygon(PackedVector2Array([
+			point + Vector2(-13, 7), point + Vector2(-7, -5), point + Vector2(3, -9),
+			point + Vector2(11, -3), point + Vector2(14, 6), point + Vector2(3, 11),
+		]), Color("#4a797d"))
+		_art.draw_line(point + Vector2(-6, -5), point + Vector2(3, -9), Color("#a5c2aa"), 1.4, true)
+
+
 func _draw_lighthouse(origin: Vector2) -> void:
 	var beacon := origin - Vector2(0, 65)
 	var stone := Color("#9aa495")
 	_art.draw_colored_polygon(PackedVector2Array([
-		beacon + Vector2(3, -2), beacon + Vector2(105, -37), beacon + Vector2(105, -12),
-		beacon + Vector2(3, 3),
+		beacon - Vector2(3, 2), beacon - Vector2(101, 35), beacon - Vector2(101, 5),
+		beacon + Vector2(-3, 3),
 	]), Color("#e5b76e35"))
 	_art.draw_colored_polygon(PackedVector2Array([
 		origin + Vector2(-16, 0), origin + Vector2(-10, -54),
@@ -302,14 +362,24 @@ func _draw_lighthouse(origin: Vector2) -> void:
 func _draw_trails() -> void:
 	var points := [
 		[
-			_marker_center(0), Vector2(236, 279), Vector2(276, 291), Vector2(314, 282),
-			Vector2(350, 251), Vector2(393, 247), Vector2(441, 264), Vector2(477, 252),
-			_marker_center(1),
+			_marker_center(0), Vector2(145, 275), Vector2(169, 244), Vector2(202, 229),
+			Vector2(231, 209), _marker_center(1),
 		],
 		[
-			_marker_center(1), Vector2(550, 247), Vector2(584, 230), Vector2(618, 205),
-			Vector2(663, 213), Vector2(704, 195), Vector2(741, 197), Vector2(776, 168),
-			_marker_center(2),
+			_marker_center(1), Vector2(304, 205), Vector2(330, 226), Vector2(349, 259),
+			Vector2(385, 272), _marker_center(2),
+		],
+		[
+			_marker_center(2), Vector2(463, 272), Vector2(486, 249), Vector2(508, 216),
+			Vector2(530, 201), _marker_center(3),
+		],
+		[
+			_marker_center(3), Vector2(609, 170), Vector2(640, 179), Vector2(656, 204),
+			Vector2(689, 215), Vector2(711, 233), _marker_center(4),
+		],
+		[
+			_marker_center(4), Vector2(770, 222), Vector2(794, 194), Vector2(818, 176),
+			Vector2(845, 145), Vector2(865, 132), _marker_center(5),
 		],
 	]
 	for segment in range(points.size()):

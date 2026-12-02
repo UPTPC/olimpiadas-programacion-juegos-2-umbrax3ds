@@ -1,14 +1,23 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/viaje.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/portada.gd" id="2"]
 
 [sub_resource type="SystemFont" id="Font_heading"]
 font_names = PackedStringArray("Trebuchet MS", "Noto Sans")
 font_weight = 700
 
+[sub_resource type="SystemFont" id="Font_logo"]
+font_names = PackedStringArray("Georgia", "Liberation Serif", "Noto Serif")
+font_weight = 700
+
+[sub_resource type="SystemFont" id="Font_logo_sub"]
+font_names = PackedStringArray("Georgia", "Liberation Serif", "Noto Serif")
+font_italic = true
+
 [sub_resource type="Gradient" id="Gradient_title"]
-offsets = PackedFloat32Array(0, 0.42, 0.9)
-colors = PackedColorArray(0.029, 0.059, 0.1, 0.92, 0.029, 0.059, 0.1, 0.54, 0.029, 0.059, 0.1, 0.08)
+offsets = PackedFloat32Array(0, 0.43, 0.78)
+colors = PackedColorArray(0.032, 0.043, 0.099, 0.73, 0.035, 0.043, 0.099, 0.29, 0.035, 0.043, 0.099, 0)
 
 [sub_resource type="GradientTexture2D" id="Texture_title"]
 gradient = SubResource("Gradient_title")
@@ -17,7 +26,7 @@ height = 8
 fill_to = Vector2(1, 0)
 
 [sub_resource type="Gradient" id="Gradient_map"]
-colors = PackedColorArray(0.037, 0.067, 0.105, 1, 0.066, 0.136, 0.163, 1)
+colors = PackedColorArray(0.047, 0.054, 0.097, 1, 0.087, 0.115, 0.163, 1)
 
 [sub_resource type="GradientTexture2D" id="Texture_map"]
 gradient = SubResource("Gradient_map")
@@ -157,6 +166,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="CostaNocturna" type="Control" parent="Inicio"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2")
+
 [node name="Velo" type="TextureRect" parent="Inicio"]
 layout_mode = 1
 anchors_preset = 15
@@ -170,26 +189,52 @@ expand_mode = 1
 
 [node name="Titulo" type="Label" parent="Inicio"]
 layout_mode = 0
-offset_left = 78.0
-offset_top = 205.0
-offset_right = 785.0
-offset_bottom = 320.0
-theme_override_colors/font_color = Color(0.93, 0.94, 0.86, 1)
-theme_override_colors/font_shadow_color = Color(0.01, 0.04, 0.08, 0.75)
+offset_left = 76.0
+offset_top = 112.0
+offset_right = 568.0
+offset_bottom = 226.0
+theme_override_colors/font_color = Color(1, 0.948, 0.835, 1)
+theme_override_colors/font_shadow_color = Color(0.021, 0.024, 0.052, 0.85)
 theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 3
-theme_override_fonts/font = SubResource("Font_heading")
-theme_override_font_sizes/font_size = 72
-text = "Faro de Bruma"
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = SubResource("Font_logo")
+theme_override_font_sizes/font_size = 100
+text = "Pharus"
+vertical_alignment = 1
+
+[node name="TituloSegundo" type="Label" parent="Inicio"]
+layout_mode = 0
+offset_left = 82.0
+offset_top = 211.0
+offset_right = 577.0
+offset_bottom = 323.0
+theme_override_colors/font_color = Color(0.921, 0.81, 0.662, 1)
+theme_override_colors/font_shadow_color = Color(0.021, 0.024, 0.052, 0.85)
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = SubResource("Font_logo_sub")
+theme_override_font_sizes/font_size = 75
+text = "In Nebula"
+vertical_alignment = 1
+
+[node name="Premisa" type="Label" parent="Inicio"]
+layout_mode = 0
+offset_left = 88.0
+offset_top = 326.0
+offset_right = 528.0
+offset_bottom = 383.0
+theme_override_colors/font_color = Color(0.752, 0.799, 0.856, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_constants/line_spacing = 3
+text = "La marea de sombras apagó el faro.\nNora debe devolverle la luz."
 vertical_alignment = 1
 
 [node name="Jugar" type="Button" parent="Inicio"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 83.0
-offset_top = 329.0
-offset_right = 305.0
-offset_bottom = 377.0
+offset_left = 88.0
+offset_top = 407.0
+offset_right = 345.0
+offset_bottom = 455.0
 focus_neighbor_top = NodePath("../Salir")
 focus_neighbor_bottom = NodePath("../Controles")
 mouse_default_cursor_shape = 2
@@ -200,10 +245,10 @@ alignment = 0
 [node name="Controles" type="Button" parent="Inicio"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 83.0
-offset_top = 388.0
-offset_right = 305.0
-offset_bottom = 436.0
+offset_left = 88.0
+offset_top = 468.0
+offset_right = 345.0
+offset_bottom = 511.0
 focus_neighbor_top = NodePath("../Jugar")
 focus_neighbor_bottom = NodePath("../Salir")
 mouse_default_cursor_shape = 2
@@ -214,10 +259,10 @@ alignment = 0
 [node name="Salir" type="Button" parent="Inicio"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 83.0
-offset_top = 447.0
-offset_right = 305.0
-offset_bottom = 495.0
+offset_left = 88.0
+offset_top = 524.0
+offset_right = 345.0
+offset_bottom = 567.0
 focus_neighbor_top = NodePath("../Controles")
 focus_neighbor_bottom = NodePath("../Jugar")
 mouse_default_cursor_shape = 2
@@ -228,33 +273,33 @@ alignment = 0
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 327.0
-offset_top = 329.0
-offset_right = 619.0
-offset_bottom = 495.0
+offset_left = 369.0
+offset_top = 388.0
+offset_right = 708.0
+offset_bottom = 567.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("Style_dark")
 
 [node name="Acciones" type="Label" parent="Inicio/Ayuda"]
 layout_mode = 0
-offset_left = 18.0
-offset_top = 19.0
-offset_right = 153.0
-offset_bottom = 150.0
-theme_override_constants/line_spacing = 7
-theme_override_font_sizes/font_size = 16
-text = "Moverse\nSaltar\nPausa\nReiniciar"
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 164.0
+offset_bottom = 167.0
+theme_override_constants/line_spacing = 6
+theme_override_font_sizes/font_size = 15
+text = "Moverse\nSaltar\nImpulso\nDirigir impulso\nSalto de pared\nPausa"
 
 [node name="Teclas" type="Label" parent="Inicio/Ayuda"]
 layout_mode = 0
-offset_left = 128.0
-offset_top = 19.0
-offset_right = 272.0
-offset_bottom = 150.0
+offset_left = 164.0
+offset_top = 12.0
+offset_right = 319.0
+offset_bottom = 167.0
 theme_override_colors/font_color = Color(0.96, 0.82, 0.56, 1)
-theme_override_constants/line_spacing = 7
-theme_override_font_sizes/font_size = 16
-text = "A / D o ← / →\nEspacio\nEsc\nR"
+theme_override_constants/line_spacing = 6
+theme_override_font_sizes/font_size = 15
+text = "A / D o ← / →\nEspacio\nX o Mayús\nWASD o flechas\nEspacio en la pared\nEsc"
 horizontal_alignment = 2
 
 [node name="Mapa" type="Control" parent="."]
@@ -298,7 +343,7 @@ offset_right = 1098.0
 offset_bottom = 81.0
 theme_override_colors/font_color = Color(0.62, 0.73, 0.72, 1)
 theme_override_font_sizes/font_size = 17
-text = "0 de 3 completados"
+text = "0 de 6 completados"
 horizontal_alignment = 2
 vertical_alignment = 1
 
@@ -315,10 +360,10 @@ mouse_filter = 2
 [node name="Sendero" type="Button" parent="Mapa/Terreno"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 172.0
-offset_top = 255.0
-offset_right = 226.0
-offset_bottom = 309.0
+offset_left = 84.0
+offset_top = 262.0
+offset_right = 132.0
+offset_bottom = 310.0
 mouse_default_cursor_shape = 2
 theme_override_fonts/font = SubResource("Font_heading")
 theme_override_font_sizes/font_size = 22
@@ -328,35 +373,74 @@ tooltip_text = "El sendero"
 [node name="Ruinas" type="Button" parent="Mapa/Terreno"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 485.0
-offset_top = 221.0
-offset_right = 539.0
-offset_bottom = 275.0
+offset_left = 241.0
+offset_top = 167.0
+offset_right = 289.0
+offset_bottom = 215.0
 mouse_default_cursor_shape = 2
 theme_override_fonts/font = SubResource("Font_heading")
 theme_override_font_sizes/font_size = 22
 text = "2"
 tooltip_text = "Las ruinas"
 
-[node name="Faro" type="Button" parent="Mapa/Terreno"]
+[node name="Garganta" type="Button" parent="Mapa/Terreno"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 799.0
-offset_top = 130.0
-offset_right = 853.0
-offset_bottom = 184.0
+offset_left = 397.0
+offset_top = 253.0
+offset_right = 445.0
+offset_bottom = 301.0
 mouse_default_cursor_shape = 2
 theme_override_fonts/font = SubResource("Font_heading")
 theme_override_font_sizes/font_size = 22
 text = "3"
+tooltip_text = "La garganta"
+
+[node name="Gruas" type="Button" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 548.0
+offset_top = 155.0
+offset_right = 596.0
+offset_bottom = 203.0
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 22
+text = "4"
+tooltip_text = "Las grúas"
+
+[node name="Arrecife" type="Button" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 710.0
+offset_top = 223.0
+offset_right = 758.0
+offset_bottom = 271.0
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 22
+text = "5"
+tooltip_text = "El arrecife"
+
+[node name="Faro" type="Button" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 878.0
+offset_top = 113.0
+offset_right = 926.0
+offset_bottom = 161.0
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 22
+text = "6"
 tooltip_text = "El faro"
 
 [node name="NombreSendero" type="Label" parent="Mapa/Terreno"]
 unique_name_in_owner = true
-offset_left = 109.0
-offset_top = 315.0
-offset_right = 289.0
-offset_bottom = 347.0
+offset_left = 30.0
+offset_top = 316.0
+offset_right = 186.0
+offset_bottom = 345.0
 mouse_filter = 2
 theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
 theme_override_constants/shadow_offset_y = 2
@@ -368,10 +452,10 @@ vertical_alignment = 1
 
 [node name="NombreRuinas" type="Label" parent="Mapa/Terreno"]
 unique_name_in_owner = true
-offset_left = 422.0
-offset_top = 281.0
-offset_right = 602.0
-offset_bottom = 313.0
+offset_left = 187.0
+offset_top = 222.0
+offset_right = 343.0
+offset_bottom = 251.0
 mouse_filter = 2
 theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
 theme_override_constants/shadow_offset_y = 2
@@ -381,12 +465,57 @@ text = "Las ruinas"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="NombreGarganta" type="Label" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+offset_left = 343.0
+offset_top = 307.0
+offset_right = 499.0
+offset_bottom = 336.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 18
+text = "La garganta"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NombreGruas" type="Label" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+offset_left = 494.0
+offset_top = 210.0
+offset_right = 650.0
+offset_bottom = 239.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 18
+text = "Las grúas"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NombreArrecife" type="Label" parent="Mapa/Terreno"]
+unique_name_in_owner = true
+offset_left = 656.0
+offset_top = 277.0
+offset_right = 812.0
+offset_bottom = 306.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = SubResource("Font_heading")
+theme_override_font_sizes/font_size = 18
+text = "El arrecife"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="NombreFaro" type="Label" parent="Mapa/Terreno"]
 unique_name_in_owner = true
-offset_left = 736.0
-offset_top = 190.0
-offset_right = 916.0
-offset_bottom = 222.0
+offset_left = 824.0
+offset_top = 168.0
+offset_right = 980.0
+offset_bottom = 197.0
 mouse_filter = 2
 theme_override_colors/font_shadow_color = Color(0.03, 0.08, 0.1, 1)
 theme_override_constants/shadow_offset_y = 2
