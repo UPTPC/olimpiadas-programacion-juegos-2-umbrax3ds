@@ -1,9 +1,9 @@
 extends CanvasLayer
 
-signal start_requested
 signal pause_requested
 signal restart_requested
 signal mute_requested
+signal map_requested
 
 const INK := Color("eef7f0")
 const MUTED := Color("a9c5c1")
@@ -18,6 +18,8 @@ var _toast: Label
 var _hint: Label
 var _mute_button: Button
 var _fade: ColorRect
+var _boss_panel: Panel
+var _boss_bar: ProgressBar
 var _display_font := SystemFont.new()
 var _toast_time := 0.0
 var _muted := false
@@ -45,36 +47,6 @@ func _process(delta: float) -> void:
 	_fade.color.a = move_toward(_fade.color.a, 0.0, delta * 1.8)
 
 
-func show_title() -> void:
-	_new_cover(Color(0.015, 0.055, 0.085, 0.15))
-	var gradient := Gradient.new()
-	gradient.offsets = PackedFloat32Array([0.0, 0.49, 0.85])
-	gradient.colors = PackedColorArray([Color("091a27"), Color("0b202acc"), Color("0b202a00")])
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2.ZERO
-	texture.fill_to = Vector2(1.0, 0.0)
-	var shade := TextureRect.new()
-	shade.texture = texture
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cover.add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	_label(_cover, "✦", Rect2(83, 104, 24, 28), 23, GOLD)
-	_label(_cover, "EL BOSQUE DE LA COSTA", Rect2(117, 106, 340, 25), 15, GOLD)
-	_label(_cover, "Faro de", Rect2(79, 139, 570, 99), 85, INK, true)
-	_label(_cover, "Bruma", Rect2(78, 219, 570, 106), 97, INK, true)
-	var rule := ColorRect.new()
-	rule.color = Color("d9af63")
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_cover, rule, Rect2(87, 339, 49, 2))
-	_label(_cover, "El faro se apagó. Cruza el bosque entre la niebla\ny devuélvele la luz a la costa.",
-		Rect2(86, 355, 510, 65), 20, MUTED)
-	_button(_cover, "Comenzar", Rect2(86, 447, 209, 56), true, start_requested.emit)
-	_label(_cover, "A / D  o  ← / →   Moverse       ESPACIO   Saltar", Rect2(86, 518, 490, 38), 15, MUTED)
-
-
 func show_gameplay() -> void:
 	if is_instance_valid(_cover):
 		_cover.queue_free()
@@ -83,39 +55,54 @@ func show_gameplay() -> void:
 	_hud.show()
 
 
-func show_pause() -> void:
+func show_pause(level_title: String) -> void:
 	_new_cover(Color(0.025, 0.062, 0.086, 0.73))
-	var panel := _panel(_cover, Rect2(355, 146, 442, 356), Color("0d232e"), Color("3a5a60"), 19)
-	_label(panel, "FARO DE BRUMA", Rect2(34, 30, 372, 24), 13, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(panel, "En pausa", Rect2(34, 57, 372, 63), 47, INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(panel, "Continuar", Rect2(55, 140, 332, 49), true, pause_requested.emit)
-	_button(panel, "Reiniciar recorrido", Rect2(55, 199, 332, 47), false, restart_requested.emit)
-	_mute_button = _button(panel, _mute_label(), Rect2(55, 255, 332, 44), false, mute_requested.emit)
-	_label(panel, "ESC  ·  VOLVER AL JUEGO", Rect2(34, 315, 372, 22), 12, MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+	var panel := _panel(_cover, Rect2(355, 129, 442, 390), Color("0d232e"), Color("3a5a60"), 14)
+	_label(panel, level_title, Rect2(34, 24, 372, 24), 15, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(panel, "En pausa", Rect2(34, 54, 372, 63), 43, INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var resume := _button(panel, "Continuar", Rect2(55, 131, 332, 46), true, pause_requested.emit)
+	_button(panel, "Reiniciar nivel", Rect2(55, 187, 332, 45), false, restart_requested.emit)
+	_button(panel, "Volver al mapa", Rect2(55, 242, 332, 45), false, map_requested.emit)
+	_mute_button = _button(panel, _mute_label(), Rect2(55, 297, 332, 45), false, mute_requested.emit)
+	_label(panel, "ESC  ·  VOLVER AL JUEGO", Rect2(34, 353, 372, 22), 12, MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+	resume.grab_focus()
 
 
-func show_victory(count: int, total: int, falls: int, elapsed: float) -> void:
+func show_victory(level_title: String, finale: bool, count: int, total: int, falls: int, elapsed: float) -> void:
 	_new_cover(Color(0.024, 0.061, 0.085, 0.64))
-	var panel := _panel(_cover, Rect2(326, 133, 500, 382), Color("0d232e"), Color("826a4a"), 19)
-	_label(panel, "✦", Rect2(25, 23, 450, 31), 24, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(panel, "El faro vuelve a brillar", Rect2(18, 60, 464, 69), 42, INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(panel, "La costa ya tiene una luz que seguir.", Rect2(24, 132, 452, 27), 17, MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+	var panel := _panel(_cover, Rect2(326, 139, 500, 370), Color("0d232e"), Color("826a4a"), 14)
+	_label(panel, level_title, Rect2(25, 23, 450, 27), 16, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
+	var headline := "El faro vuelve a brillar" if finale else "Nivel superado"
+	_label(panel, headline, Rect2(18, 58, 464, 69), 42, INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var seconds := int(elapsed)
 	var time_text := "%02d:%02d" % [int(seconds / 60.0), seconds % 60]
 	var summary := "%d/%d luciérnagas    ·    %s    ·    %d caídas" % [count, total, time_text, falls]
-	_panel(panel, Rect2(35, 184, 430, 53), Color("112d39"), Color("30505a"), 10)
-	_label(panel, summary, Rect2(35, 184, 430, 53), 16, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(panel, "Volver a jugar", Rect2(104, 270, 292, 53), true, restart_requested.emit)
-	_label(panel, "ENTER  ·  VOLVER A JUGAR", Rect2(34, 336, 432, 21), 12, MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_panel(panel, Rect2(35, 153, 430, 53), Color("112d39"), Color("30505a"), 10)
+	_label(panel, summary, Rect2(35, 153, 430, 53), 16, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
+	var map_button := _button(panel, "Volver al mapa", Rect2(85, 233, 330, 48), true, map_requested.emit)
+	_button(panel, "Repetir nivel", Rect2(85, 291, 330, 45), false, restart_requested.emit)
+	map_button.grab_focus()
+
+
+func set_boss_health(health: int, maximum: int) -> void:
+	_boss_bar.max_value = maximum
+	_boss_bar.value = health
+	_boss_panel.show()
+	_toast.position.y = 88.0
+
+
+func hide_boss_health() -> void:
+	_boss_panel.hide()
+	_toast.position.y = 31.0
 
 
 func update_score(count: int, total: int) -> void:
 	_count.text = "%02d / %02d" % [count, total]
 
 
-func update_hint(player_x: float, checkpoint: bool) -> void:
+func update_hint(player_x: float, checkpoint: bool, tutorial: bool) -> void:
 	_hint.modulate.a = 1.0 - smoothstep(415.0, 720.0, player_x)
-	if checkpoint:
+	if checkpoint or not tutorial:
 		_hint.modulate.a = 0.0
 
 
@@ -160,6 +147,14 @@ func _make_hud() -> void:
 		Rect2(29, 598, 710, 27), 15, INK)
 	_hint.add_theme_constant_override("outline_size", 6)
 	_hint.add_theme_color_override("font_outline_color", DARK)
+	_boss_panel = _panel(_hud, Rect2(364, 23, 424, 58), Color("0a1c28f0"), Color("735779"), 9)
+	_label(_boss_panel, "Guardián de la Bruma", Rect2(14, 5, 396, 25), 16, INK, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_boss_bar = ProgressBar.new()
+	_boss_bar.show_percentage = false
+	_boss_bar.add_theme_stylebox_override("background", _style(Color("263946"), Color("47616a"), 4))
+	_boss_bar.add_theme_stylebox_override("fill", _style(Color("ae7eaa"), Color("d59dca"), 4))
+	_place(_boss_panel, _boss_bar, Rect2(16, 35, 392, 11))
+	hide_boss_health()
 
 
 func _new_cover(tint: Color) -> void:

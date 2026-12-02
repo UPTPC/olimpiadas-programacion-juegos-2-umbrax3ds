@@ -10,6 +10,7 @@ var goal := Vector2.ZERO
 var campsite := Vector2.ZERO
 var checkpoint_lit := false
 var beacon_lit := false
+var lighthouse_goal := false
 var camera_x := 576.0
 var animate := true
 
@@ -59,7 +60,10 @@ func _draw() -> void:
 	if absf(checkpoint.x - camera_x) < 710:
 		_draw_lantern(checkpoint + Vector2(0, 20), checkpoint_lit)
 	if absf(goal.x - camera_x) < 870:
-		_draw_lighthouse(goal + Vector2(0, 20))
+		if lighthouse_goal:
+			_draw_lighthouse(goal + Vector2(0, 20))
+		else:
+			_draw_trail_end(goal + Vector2(0, 20))
 	for index in locations.size():
 		if not found.has(index) and absf(locations[index].x - camera_x) < 660:
 			_draw_firefly(light_position(index), index)
@@ -95,6 +99,21 @@ func _draw_lantern(base: Vector2, lit: bool) -> void:
 		_glow(lamp, 60, Color("75c2c0"), 0.22)
 	_draw_lantern_glass(lamp, Vector2(7, 10), lit)
 	draw_line(base + Vector2(-9, -2), base + Vector2(8, -2), Color("77958a"), 2.0, true)
+
+
+func _draw_trail_end(base: Vector2) -> void:
+	var lamp := base + Vector2(0, -94)
+	for side in [-1.0, 1.0]:
+		var post := base + Vector2(42.0 * float(side), 0)
+		var corner := post + Vector2(-4 * float(side), -73)
+		draw_line(post, corner, Color("253c46"), 17, true)
+		draw_line(corner, lamp, Color("37565b"), 15, true)
+		draw_line(post - Vector2(4, 0), corner - Vector2(4, 0), Color("57767a"), 2, true)
+		draw_line(post + Vector2(-12, -3), post + Vector2(12, -3), Color("426367"), 4, true)
+	_glow(lamp, 131, GOLD, 0.43)
+	_diamond(lamp, Vector2(8, 10), PALE)
+	draw_polyline(PackedVector2Array([lamp + Vector2(-8, 23), lamp + Vector2(6, 30),
+		lamp + Vector2(-8, 37)]), GOLD, 2.0, true)
 
 
 func _draw_lighthouse(base: Vector2) -> void:

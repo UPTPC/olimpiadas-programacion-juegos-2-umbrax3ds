@@ -1,13 +1,11 @@
+@tool
 extends CharacterBody2D
 
 signal died
 signal jumped
 
 const HITBOX_SIZE := Vector2(28.0, 38.0)
-const RUN_SPEED := 300.0
-const JUMP_SPEED := -610.0
 const SHORT_JUMP_SPEED := -260.0
-const GRAVITY := 1500.0
 const FALL_SPEED := 940.0
 const COYOTE_TIME := 0.11
 const BUFFER_TIME := 0.13
@@ -20,6 +18,10 @@ const COAT_LIGHT := Color("ffd07d")
 const COAT_SHADE := Color("ac583c")
 const FACE := Color("ffddad")
 const GLOVE := Color("6c3f36")
+
+@export_range(50.0, 800.0, 1.0) var run_speed := 300.0
+@export_range(100.0, 1200.0, 1.0) var jump_speed := 610.0
+@export_range(200.0, 3500.0, 1.0) var gravity := 1500.0
 
 var active := false
 var alive := true
@@ -39,19 +41,22 @@ var _dust_position := Vector2.ZERO
 
 
 func _ready() -> void:
-	collision_layer = 2
-	collision_mask = 1
-	floor_snap_length = 5.0
-	var rectangle := RectangleShape2D.new()
-	rectangle.size = HITBOX_SIZE
-	var collision := CollisionShape2D.new()
-	collision.shape = rectangle
-	add_child(collision)
 	previous_position = global_position
 
 
+func hitbox() -> Rect2:
+	var body: CollisionShape2D = $Cuerpo
+	var rectangle := body.shape as RectangleShape2D
+	var size := rectangle.size if rectangle != null else HITBOX_SIZE
+	return Rect2(body.global_position - size * 0.5, size)
+
+
+func previous_feet_y() -> float:
+	return previous_position.y + hitbox().end.y - global_position.y
+
+
 func _physics_process(delta: float) -> void:
-	if not active:
+	if Engine.is_editor_hint() or not active:
 		return
 	if not alive:
 		if _hit_left > 0.0:
@@ -70,13 +75,13 @@ func _physics_process(delta: float) -> void:
 		_coyote_left = COYOTE_TIME
 	else:
 		_coyote_left = maxf(0.0, _coyote_left - delta)
-		velocity.y = minf(velocity.y + GRAVITY * delta, FALL_SPEED)
+		velocity.y = minf(velocity.y + gravity * delta, FALL_SPEED)
 
 	var direction := Input.get_axis(&"move_left", &"move_right")
 	if absf(direction) > 0.05:
 		_facing = signf(direction)
 		var acceleration := 3100.0 if was_on_floor else 2250.0
-		velocity.x = move_toward(velocity.x, direction * RUN_SPEED, acceleration * delta)
+		velocity.x = move_toward(velocity.x, direction * run_speed, acceleration * delta)
 	else:
 		var braking := 3700.0 if was_on_floor else 1400.0
 		velocity.x = move_toward(velocity.x, 0.0, braking * delta)
@@ -86,7 +91,7 @@ func _physics_process(delta: float) -> void:
 		_buffer_left = BUFFER_TIME
 	if _buffer_left > 0.0 and _coyote_left > 0.0:
 		_can_cut_jump = Input.is_action_pressed(&"jump")
-		velocity.y = JUMP_SPEED if _can_cut_jump else SHORT_JUMP_SPEED
+		velocity.y = -jump_speed if _can_cut_jump else maxf(-jump_speed, SHORT_JUMP_SPEED)
 		_buffer_left = 0.0
 		_coyote_left = 0.0
 		_kick_dust()
@@ -153,11 +158,11 @@ func _draw() -> void:
 		return
 
 	var walking := is_on_floor() and absf(velocity.x) > 16.0
-	var stride := sin(_walk_cycle) * minf(1.0, absf(velocity.x) / RUN_SPEED)
+	var stride := sin(_walk_cycle) * minf(1.0, absf(velocity.x) / run_speed)
 	var bob := sin(_animation_time * 4.0) * 0.65
 	if walking:
 		bob = -absf(stride) * 1.8
-	var lean := 0.09 * minf(absf(velocity.x) / RUN_SPEED, 1.0)
+	var lean := 0.09 * minf(absf(velocity.x) / run_speed, 1.0)
 	draw_set_transform(Vector2(0.0, bob), _facing * lean, Vector2(_facing, 1.0))
 
 	var back_foot := Vector2(-6.0, 17.0)

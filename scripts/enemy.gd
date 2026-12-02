@@ -1,8 +1,7 @@
+@tool
 extends CharacterBody2D
 
 const HITBOX_SIZE := Vector2(36.0, 28.0)
-const PATROL_SPEED := 74.0
-const GRAVITY := 1500.0
 const DISSOLVE_DURATION := 0.29
 
 const INK := Color("202036")
@@ -10,6 +9,9 @@ const BODY := Color("745589")
 const SHADE := Color("483a64")
 const EDGE := Color("b68eab")
 const EYE := Color("ffe1a3")
+
+@export_range(0.0, 300.0, 1.0) var patrol_speed := 74.0
+@export_range(200.0, 3500.0, 1.0) var gravity := 1500.0
 
 var patrol_left := -INF
 var patrol_right := INF
@@ -22,18 +24,19 @@ var _dissolve_left := 0.0
 
 
 func _ready() -> void:
-	collision_layer = 4
-	collision_mask = 1
-	floor_snap_length = 4.0
-	var rectangle := RectangleShape2D.new()
-	rectangle.size = HITBOX_SIZE
-	var collision := CollisionShape2D.new()
-	collision.shape = rectangle
-	add_child(collision)
 	_animation_time = fposmod(global_position.x * 0.019, TAU)
 
 
+func hitbox() -> Rect2:
+	var body: CollisionShape2D = $Cuerpo
+	var rectangle := body.shape as RectangleShape2D
+	var size := rectangle.size if rectangle != null else HITBOX_SIZE
+	return Rect2(body.global_position - size * 0.5, size)
+
+
 func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	if defeated:
 		_dissolve_left = maxf(0.0, _dissolve_left - delta)
 		if _dissolve_left == 0.0:
@@ -49,8 +52,8 @@ func _physics_process(delta: float) -> void:
 		_direction = 1.0
 	elif global_position.x >= patrol_right:
 		_direction = -1.0
-	velocity.x = _direction * PATROL_SPEED
-	velocity.y = minf(velocity.y + GRAVITY * delta, 780.0)
+	velocity.x = _direction * patrol_speed
+	velocity.y = minf(velocity.y + gravity * delta, 780.0)
 	move_and_slide()
 	if is_on_wall():
 		_direction = -_direction
