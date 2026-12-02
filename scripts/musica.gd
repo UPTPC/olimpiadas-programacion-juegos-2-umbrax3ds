@@ -1,4 +1,5 @@
 extends Node
+## La partitura vive en el código. Un trabajador prepara el audio sin detener la imagen.
 
 const RATE := 16000
 const CHORDS := [
@@ -15,7 +16,9 @@ const MELODY := [
 
 var _player: AudioStreamPlayer
 var _tracks: Dictionary[String, AudioStreamWAV] = {}
+var _jobs: Dictionary[String, int] = {}
 var _theme := ""
+var _wanted_theme := ""
 var _muted := false
 
 
@@ -27,11 +30,45 @@ func _ready() -> void:
 
 
 func play_theme(theme: String) -> void:
-	if theme == _theme or DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless":
+		return
+	_wanted_theme = theme
+	if _tracks.has(theme):
+		_start_track(theme)
+	else:
+		_prepare(theme)
+
+
+func _prepare(theme: String) -> void:
+	if _tracks.has(theme) or _jobs.has(theme):
+		return
+	_jobs[theme] = WorkerThreadPool.add_task(_render_in_background.bind(theme), false,
+		"Música de Pharus: %s" % theme)
+
+
+func _render_in_background(theme: String) -> void:
+	# El trabajador solo usa datos locales. La reproducción pertenece al hilo principal.
+	var stream := render(theme)
+	_receive_track.call_deferred(theme, stream)
+
+
+func _receive_track(theme: String, stream: AudioStreamWAV) -> void:
+	WorkerThreadPool.wait_for_task_completion(_jobs[theme])
+	_jobs.erase(theme)
+	_tracks[theme] = stream
+	if theme == _wanted_theme:
+		_start_track(theme)
+	# Aprovecha la portada y el recorrido para preparar el siguiente arreglo.
+	if theme == "menu":
+		_prepare("ruta")
+	elif theme == "ruta":
+		_prepare("guardian")
+
+
+func _start_track(theme: String) -> void:
+	if theme == _theme:
 		return
 	_theme = theme
-	if not _tracks.has(theme):
-		_tracks[theme] = render(theme)
 	_player.stop()
 	_player.stream = _tracks[theme]
 	_player.play()
@@ -43,12 +80,16 @@ func set_muted(muted: bool) -> void:
 
 
 func _exit_tree() -> void:
+	# Recoge las tareas pendientes antes de liberar este nodo.
+	for job in _jobs.values():
+		WorkerThreadPool.wait_for_task_completion(job)
 	_player.stop()
 	_player.stream = null
 	_tracks.clear()
 
 
 func render(theme: String) -> AudioStreamWAV:
+	# Tres arreglos de la misma melodía: presentación, recorrido y combate.
 	var boss := theme == "guardian"
 	var field := theme == "ruta"
 	var tempo := 132.0 if boss else (110.0 if field else 88.0)
@@ -95,6 +136,7 @@ func _note(samples: PackedFloat32Array, start: float, length: float, midi: int, 
 		var attack := smoothstep(0.0, 0.16 if voice == 0 else 0.027, progress)
 		var release := 1.0 - smoothstep(0.42, 0.998, progress)
 		var phase := float(frame) * rate
+		# Las voces comparten la nota. La envolvente y sus armónicos cambian el timbre.
 		var signal_value := sin(phase)
 		if voice == 0:
 			signal_value = (sin(phase * 1.003) + sin(phase * 0.997)) * 0.5 + 0.15 * sin(phase * 2.0)
