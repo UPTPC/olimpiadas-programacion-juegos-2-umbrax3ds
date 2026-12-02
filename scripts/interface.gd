@@ -20,6 +20,13 @@ var _mute_button: Button
 var _fade: ColorRect
 var _boss_panel: Panel
 var _boss_bar: ProgressBar
+var _light_slots: HBoxContainer
+var _dash_text: Label
+var _chapter_panel: Panel
+var _chapter_title: Label
+var _chapter_line: Label
+var _chapter_time := 0.0
+var _result_button: Button
 var _display_font := SystemFont.new()
 var _toast_time := 0.0
 var _muted := false
@@ -45,6 +52,8 @@ func _process(delta: float) -> void:
 	_toast_time = maxf(0.0, _toast_time - delta)
 	_toast.modulate.a = minf(1.0, _toast_time * 2.0)
 	_fade.color.a = move_toward(_fade.color.a, 0.0, delta * 1.8)
+	_chapter_time = maxf(0.0, _chapter_time - delta)
+	_chapter_panel.modulate.a = minf(1.0, _chapter_time * 1.5)
 
 
 func show_gameplay() -> void:
@@ -52,6 +61,7 @@ func show_gameplay() -> void:
 		_cover.queue_free()
 		_cover = null
 		_mute_button = null
+		_result_button = null
 	_hud.show()
 
 
@@ -79,9 +89,14 @@ func show_victory(level_title: String, finale: bool, count: int, total: int, fal
 	var summary := "%d/%d luciérnagas    ·    %s    ·    %d caídas" % [count, total, time_text, falls]
 	_panel(panel, Rect2(35, 153, 430, 53), Color("112d39"), Color("30505a"), 10)
 	_label(panel, summary, Rect2(35, 153, 430, 53), 16, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
-	var map_button := _button(panel, "Volver al mapa", Rect2(85, 233, 330, 48), true, map_requested.emit)
+	_result_button = _button(panel, "Volver al mapa", Rect2(85, 233, 330, 48), true, map_requested.emit)
 	_button(panel, "Repetir nivel", Rect2(85, 291, 330, 45), false, restart_requested.emit)
-	map_button.grab_focus()
+	focus_result()
+
+
+func focus_result() -> void:
+	if is_instance_valid(_result_button):
+		_result_button.grab_focus()
 
 
 func set_boss_health(health: int, maximum: int) -> void:
@@ -100,15 +115,42 @@ func update_score(count: int, total: int) -> void:
 	_count.text = "%02d / %02d" % [count, total]
 
 
+func update_light(current: int, maximum: int) -> void:
+	for slot in _light_slots.get_children():
+		_light_slots.remove_child(slot)
+		slot.queue_free()
+	for index in maximum:
+		var light := Label.new()
+		light.text = "✦" if index < current else "✧"
+		light.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		light.custom_minimum_size.x = 22.0
+		light.add_theme_font_size_override("font_size", 23)
+		light.add_theme_color_override("font_color", GOLD if index < current else Color("637286"))
+		_light_slots.add_child(light)
+
+
+func update_dash(ready: bool) -> void:
+	_dash_text.text = "IMPULSO LISTO" if ready else "IMPULSO AGOTADO"
+	_dash_text.add_theme_color_override("font_color", Color("94f0e5") if ready else MUTED)
+
+
+func show_chapter(title: String, line: String) -> void:
+	if line.is_empty():
+		return
+	_chapter_title.text = title
+	_chapter_line.text = line
+	_chapter_time = 5.9
+
+
 func update_hint(player_x: float, checkpoint: bool, tutorial: bool) -> void:
 	_hint.modulate.a = 1.0 - smoothstep(415.0, 720.0, player_x)
-	if checkpoint or not tutorial:
+	if checkpoint or not tutorial or _chapter_time > 0.0:
 		_hint.modulate.a = 0.0
 
 
 func notify(message: String) -> void:
 	_toast.text = message
-	_toast_time = 3.2
+	_toast_time = clampf(2.55 + message.length() * 0.027, 3.2, 6.1)
 
 
 func clear_notification() -> void:
@@ -117,7 +159,11 @@ func clear_notification() -> void:
 
 
 func flash_respawn() -> void:
-	_fade.color.a = 0.94
+	_fade.color = Color(0.02, 0.055, 0.078, 0.94)
+
+
+func flash_hit() -> void:
+	_fade.color = Color(0.52, 0.17, 0.13, 0.28)
 
 
 func set_muted(is_muted: bool) -> void:
@@ -135,15 +181,22 @@ func _make_hud() -> void:
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hud)
 	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var score := _panel(_hud, Rect2(27, 24, 195, 57), Color("0a1c28eb"), Color("3c6268"), 11)
-	_label(score, "✦", Rect2(12, 9, 27, 37), 25, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(score, "LUCIÉRNAGAS", Rect2(47, 7, 137, 20), 11, MUTED)
-	_count = _label(score, "00 / 00", Rect2(47, 25, 137, 23), 20, INK)
+	var score := _panel(_hud, Rect2(27, 24, 222, 75), Color("0a1c28eb"), Color("3c6268"), 11)
+	_label(score, "LUZ", Rect2(13, 6, 36, 23), 13, GOLD)
+	_light_slots = HBoxContainer.new()
+	_light_slots.add_theme_constant_override("separation", 0)
+	_place(score, _light_slots, Rect2(47, 3, 164, 30))
+	_label(score, "LUCIÉRNAGAS", Rect2(13, 41, 111, 25), 12, MUTED)
+	_count = _label(score, "00 / 00", Rect2(128, 39, 82, 28), 19, INK)
+	var dash_badge := _panel(_hud, Rect2(27, 105, 168, 30), Color("0a1c28de"), Color("3c6268"), 7)
+	_dash_text = _label(dash_badge, "", Rect2(12, 0, 144, 30), 12, MUTED)
+	update_dash(true)
 	_button(_hud, "Ⅱ   Pausa", Rect2(1014, 27, 110, 47), false, pause_requested.emit)
-	_toast = _label(_hud, "", Rect2(250, 31, 652, 43), 18, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_toast = _label(_hud, "", Rect2(266, 29, 613, 52), 17, GOLD, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast.add_theme_constant_override("outline_size", 7)
 	_toast.add_theme_color_override("font_outline_color", DARK)
-	_hint = _label(_hud, "A / D  o  ← / →   Moverse      ·      ESPACIO   Saltar",
+	_hint = _label(_hud, "A / D  Moverse     ·     ESPACIO  Saltar     ·     MAYÚS  Impulso",
 		Rect2(29, 598, 710, 27), 15, INK)
 	_hint.add_theme_constant_override("outline_size", 6)
 	_hint.add_theme_color_override("font_outline_color", DARK)
@@ -155,6 +208,11 @@ func _make_hud() -> void:
 	_boss_bar.add_theme_stylebox_override("fill", _style(Color("ae7eaa"), Color("d59dca"), 4))
 	_place(_boss_panel, _boss_bar, Rect2(16, 35, 392, 11))
 	hide_boss_health()
+	_chapter_panel = _panel(_hud, Rect2(218, 548, 716, 73), Color("091b28f1"), Color("50616b"), 9)
+	_chapter_title = _label(_chapter_panel, "", Rect2(20, 6, 676, 27), 19, GOLD, true)
+	_chapter_line = _label(_chapter_panel, "", Rect2(20, 33, 676, 30), 15, INK)
+	_chapter_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_chapter_panel.modulate.a = 0.0
 
 
 func _new_cover(tint: Color) -> void:
