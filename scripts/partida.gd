@@ -39,6 +39,7 @@ var elapsed := 0.0
 @onready var _enemy_holder: Node2D = $Enemigos
 @onready var _ui = $Interfaz
 @onready var _sound = $Sonido
+@onready var _music = get_node("/root/Musica")
 
 var _hazards: Array[Rect2] = []
 var _enemy_spawns: Array[Vector3] = []
@@ -284,7 +285,7 @@ func _check_boss(delta: float, point: Vector2) -> void:
 		return
 	if not _boss_started and point.x >= _boss.position.x - BOSS_TRIGGER:
 		_boss_started = true
-
+		_music.play_theme("guardian")
 		_ui.set_boss_health(_boss.health, _boss.max_health)
 		_ui.notify("Esquiva la embestida y salta sobre el guardián cuando brille en azul")
 	if _boss_started:
@@ -351,7 +352,7 @@ func _begin() -> void:
 	_ui.update_dash(player.dash_ready)
 	_ui.show_gameplay()
 	_ui.show_chapter(layout.level_title, layout.chapter_intro)
-
+	_music.play_theme("ruta")
 	_set_mode(Mode.PLAY)
 
 
@@ -394,7 +395,7 @@ func _respawn() -> void:
 	_camera.position.x = _follow_x(target.x)
 	if _boss_started and not _boss_complete:
 		_reset_boss()
-
+		_music.play_theme("ruta")
 	_ui.flash_respawn()
 
 
@@ -409,7 +410,7 @@ func _finish() -> void:
 func _toggle_sound() -> void:
 	_muted = not _muted
 	_sound.set_muted(_muted)
-
+	_music.set_muted(_muted)
 	_ui.set_muted(_muted)
 	mute_changed.emit(_muted)
 

@@ -2,10 +2,14 @@ extends Node
 
 const Partida := preload("res://scripts/partida.gd")
 const Nivel := preload("res://scripts/nivel_editable.gd")
+const Relato := preload("res://scripts/relato.gd")
 const SAVE_PATH := "user://progreso.cfg"
 const LEVELS: Array[PackedScene] = [
 	preload("res://scenes/niveles/01-sendero.tscn"),
 	preload("res://scenes/niveles/02-ruinas.tscn"),
+	preload("res://scenes/niveles/03-garganta.tscn"),
+	preload("res://scenes/niveles/04-gruas.tscn"),
+	preload("res://scenes/niveles/05-arrecife.tscn"),
 	preload("res://scenes/niveles/06-faro.tscn"),
 ]
 const GAME := preload("res://scenes/partida.tscn")
@@ -13,20 +17,25 @@ const GAME := preload("res://scenes/partida.tscn")
 @export var persist_progress := true
 
 @onready var _menu = $Pantallas/Viaje
+@onready var _story = $Pantallas/Historia
 @onready var _sky: CanvasLayer = $CieloDelMenu
 
 var cleared := 0
 var selected := 0
 var current_run: Partida
 var _muted := false
+var _pending := -1
+var _prologue_seen := false
 
 
 func _ready() -> void:
 	_load_progress()
+	_prologue_seen = cleared > 0
 	selected = mini(cleared, LEVELS.size() - 1)
 	_menu.map_requested.connect(_show_map)
 	_menu.level_requested.connect(_launch)
 	_menu.title_requested.connect(_show_title)
+	_story.finished.connect(_on_story_finished)
 	_show_title()
 
 
@@ -46,14 +55,25 @@ func _show_map() -> void:
 
 
 func _launch(index: int) -> void:
-	if index < 0 or index >= LEVELS.size() or index > cleared or is_instance_valid(current_run):
+	if index < 0 or index >= LEVELS.size() or index > cleared or _pending >= 0 or is_instance_valid(current_run):
 		return
 	selected = index
 	_menu.hide()
 	_menu.process_mode = Node.PROCESS_MODE_DISABLED
+	if index == 0 and not _prologue_seen:
+		_prologue_seen = true
+		_pending = index
+		_story.show_pages(Relato.PROLOGUE, "Prólogo · Nora")
+		return
+	_open_stage(index)
+
+
+func _open_stage(index: int) -> void:
 	_sky.hide()
 	var game: Partida = GAME.instantiate()
 	var layout: Nivel = LEVELS[index].instantiate()
+	if layout.chapter_intro.is_empty():
+		layout.chapter_intro = Relato.CHAPTERS[index]
 	game.add_child(layout)
 	game.configure(layout, _muted)
 	game.completed.connect(_on_completed.bind(index))
@@ -68,6 +88,20 @@ func _on_completed(index: int) -> void:
 		cleared += 1
 		selected = mini(cleared, LEVELS.size() - 1)
 		_save_progress()
+		if cleared == LEVELS.size():
+			current_run.process_mode = Node.PROCESS_MODE_DISABLED
+			get_node("/root/Musica").play_theme("menu")
+			_story.show_pages(Relato.ENDING, "Epílogo")
+
+
+func _on_story_finished() -> void:
+	if _pending >= 0:
+		var index := _pending
+		_pending = -1
+		_open_stage(index)
+	elif is_instance_valid(current_run):
+		current_run.process_mode = Node.PROCESS_MODE_INHERIT
+		current_run.focus_result()
 
 
 func _on_mute_changed(muted: bool) -> void:
@@ -76,6 +110,7 @@ func _on_mute_changed(muted: bool) -> void:
 
 func _show_menu() -> void:
 	_sky.show()
+	get_node("/root/Musica").play_theme("menu")
 	_menu.process_mode = Node.PROCESS_MODE_INHERIT
 	_menu.show()
 
