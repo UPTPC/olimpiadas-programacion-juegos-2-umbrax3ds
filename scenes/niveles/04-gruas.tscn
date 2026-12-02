@@ -37,7 +37,7 @@ color = Color(0.18, 0.38, 0.4, 0.86)
 
 [node name="ParedIzquierda" type="ColorRect" parent="Terreno"]
 offset_left = 768.0
-offset_top = 288.0
+offset_top = 264.0
 offset_right = 864.0
 offset_bottom = 480.0
 mouse_filter = 2
@@ -108,13 +108,13 @@ position = Vector2(504, 408)
 position = Vector2(648, 504)
 
 [node name="Luz5" type="Marker2D" parent="Luciernagas"]
-position = Vector2(888, 456)
+position = Vector2(924, 444)
 
 [node name="Luz6" type="Marker2D" parent="Luciernagas"]
-position = Vector2(984, 360)
+position = Vector2(975, 393)
 
 [node name="Luz7" type="Marker2D" parent="Luciernagas"]
-position = Vector2(936, 264)
+position = Vector2(912, 280)
 
 [node name="Luz8" type="Marker2D" parent="Luciernagas"]
 position = Vector2(1080, 264)
@@ -191,7 +191,7 @@ metadata/tiempo = 4
 
 [node name="SaltoDePared" type="Marker2D" parent="Carteles"]
 position = Vector2(685, 508)
-metadata/texto = "Salta al tocar la pared. Cambia de dirección en el aire y repite en la pared opuesta."
+metadata/texto = "Salta hacia la pared derecha. Al tocarla, salta otra vez y cambia de dirección hacia la pared opuesta."
 
 [node name="PasoDeGrua" type="Marker2D" parent="Carteles"]
 position = Vector2(1238, 268)
