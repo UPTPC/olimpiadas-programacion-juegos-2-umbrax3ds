@@ -1,0 +1,230 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/nivel_editable.gd" id="1_nivel"]
+
+[node name="ElArrecife" type="Node2D"]
+script = ExtResource("1_nivel")
+world_width = 3168
+level_title = "El arrecife"
+stage_tint = Color(0.86, 0.97, 1, 1)
+
+[node name="Inicio" type="Marker2D" parent="."]
+position = Vector2(120, 508)
+
+[node name="PuntoDeControl" type="Marker2D" parent="."]
+position = Vector2(1608, 508)
+
+[node name="Meta" type="Marker2D" parent="."]
+position = Vector2(3054, 508)
+
+[node name="Terreno" type="Node2D" parent="."]
+
+[node name="Playa" type="ColorRect" parent="Terreno"]
+offset_left = 0.0
+offset_top = 528.0
+offset_right = 432.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="EscalonDeCoral" type="ColorRect" parent="Terreno"]
+offset_left = 432.0
+offset_top = 480.0
+offset_right = 576.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="CornisaDePartida" type="ColorRect" parent="Terreno"]
+offset_left = 576.0
+offset_top = 432.0
+offset_right = 768.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="BordeDeLaCaleta" type="ColorRect" parent="Terreno"]
+offset_left = 1200.0
+offset_top = 480.0
+offset_right = 1488.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Caleta" type="ColorRect" parent="Terreno"]
+offset_left = 1488.0
+offset_top = 528.0
+offset_right = 1776.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="RiscoDeEntrada" type="ColorRect" parent="Terreno"]
+offset_left = 1776.0
+offset_top = 480.0
+offset_right = 1920.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="AgujaIntermedia" type="ColorRect" parent="Terreno"]
+offset_left = 2064.0
+offset_top = 480.0
+offset_right = 2112.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="ArrecifeElevado" type="ColorRect" parent="Terreno"]
+offset_left = 2208.0
+offset_top = 384.0
+offset_right = 2400.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="TerrazaDescendente" type="ColorRect" parent="Terreno"]
+offset_left = 2400.0
+offset_top = 480.0
+offset_right = 2640.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="PlayaDeSalida" type="ColorRect" parent="Terreno"]
+offset_left = 2640.0
+offset_top = 528.0
+offset_right = 3168.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="BalconDeSalida" type="ColorRect" parent="Terreno"]
+offset_left = 2928.0
+offset_top = 432.0
+offset_right = 3024.0
+offset_bottom = 480.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Peligros" type="Node2D" parent="."]
+
+[node name="EspinasDeLaTerraza" type="ColorRect" parent="Peligros"]
+offset_left = 2544.0
+offset_top = 432.0
+offset_right = 2592.0
+offset_bottom = 480.0
+mouse_filter = 2
+color = Color(0.8, 0.32, 0.25, 0.65)
+
+[node name="Luciernagas" type="Node2D" parent="."]
+
+[node name="Luz1" type="Marker2D" parent="Luciernagas"]
+position = Vector2(168, 504)
+
+[node name="Luz2" type="Marker2D" parent="Luciernagas"]
+position = Vector2(360, 504)
+
+[node name="Luz3" type="Marker2D" parent="Luciernagas"]
+position = Vector2(504, 456)
+
+[node name="Luz4" type="Marker2D" parent="Luciernagas"]
+position = Vector2(648, 408)
+
+[node name="Luz5" type="Marker2D" parent="Luciernagas"]
+position = Vector2(744, 408)
+
+[node name="Luz6" type="Marker2D" parent="Luciernagas"]
+position = Vector2(840, 312)
+
+[node name="Luz7" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1080, 312)
+
+[node name="Luz8" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1272, 456)
+
+[node name="Luz9" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1464, 456)
+
+[node name="Luz10" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1608, 504)
+
+[node name="Luz11" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1752, 504)
+
+[node name="Luz12" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1848, 456)
+
+[node name="Luz13" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1992, 360)
+
+[node name="Luz14" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2088, 456)
+
+[node name="Luz15" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2232, 360)
+
+[node name="Luz16" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2328, 360)
+
+[node name="Luz17" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2424, 456)
+
+[node name="Luz18" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2568, 360)
+
+[node name="Luz19" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2664, 504)
+
+[node name="Luz20" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2856, 504)
+
+[node name="Luz21" type="Marker2D" parent="Luciernagas"]
+position = Vector2(3000, 408)
+
+[node name="Enemigos" type="Node2D" parent="."]
+
+[node name="VigiaDeLaCaleta" type="Marker2D" parent="Enemigos"]
+position = Vector2(1416, 460)
+metadata/patrulla = 0.0
+metadata/tipo = "vigia"
+
+[node name="PlaneadorDelArrecife" type="Marker2D" parent="Enemigos"]
+position = Vector2(2466, 331)
+metadata/patrulla = 30.0
+metadata/tipo = "volador"
+
+[node name="SombraDeLaPlaya" type="Marker2D" parent="Enemigos"]
+position = Vector2(2684, 508)
+metadata/patrulla = 18.0
+
+[node name="VigiaDeSalida" type="Marker2D" parent="Enemigos"]
+position = Vector2(2844, 508)
+metadata/patrulla = 0.0
+metadata/tipo = "vigia"
+
+[node name="Faroles" type="Node2D" parent="."]
+
+[node name="FarolDeLaCaleta" type="Marker2D" parent="Faroles"]
+position = Vector2(952, 321)
+
+[node name="FarolDelArrecife" type="Marker2D" parent="Faroles"]
+position = Vector2(2074, 347)
+
+[node name="PlataformasMoviles" type="Node2D" parent="."]
+
+[node name="BalsaDelArrecife" type="Marker2D" parent="PlataformasMoviles"]
+position = Vector2(948, 488)
+metadata/desplazamiento = Vector2(72, -24)
+metadata/ancho = 112.0
+metadata/tiempo = 3.5
+
+[node name="Carteles" type="Node2D" parent="."]
+
+[node name="ImpulsoEncadenado" type="Marker2D" parent="Carteles"]
+position = Vector2(676, 412)
+metadata/texto = "Impúlsate hacia el farol y, cuando se recargue, haz otro impulso en el aire. La balsa también sirve de apoyo."
+
+[node name="CornisaAlta" type="Marker2D" parent="Carteles"]
+position = Vector2(1792, 460)
+metadata/texto = "Busca una trayectoria alta. Si llegas por debajo de la cornisa, salta desde la pared."
