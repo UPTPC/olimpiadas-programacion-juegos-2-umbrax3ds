@@ -4,6 +4,8 @@ extends Node2D
 @export var level_title := "El sendero"
 @export_range(1152, 16000, 1) var world_width := 6000
 @export var show_tutorial := false
+@export var stage_tint := Color.WHITE
+@export_multiline var chapter_intro := ""
 
 
 func _ready() -> void:
@@ -48,6 +50,16 @@ func enemies() -> Array[Vector3]:
 			var point := to_local(marker.global_position)
 			points.append(Vector3(point.x, point.y, maxf(0.0, float(marker.get_meta("patrulla", 32.0)))))
 	return points
+
+
+func markers_in(path: NodePath) -> Array[Marker2D]:
+	var markers: Array[Marker2D] = []
+	var group := get_node_or_null(path)
+	if group != null:
+		for marker in group.get_children():
+			if marker is Marker2D:
+				markers.append(marker)
+	return markers
 
 
 func marker(marker_path: NodePath) -> Marker2D:
