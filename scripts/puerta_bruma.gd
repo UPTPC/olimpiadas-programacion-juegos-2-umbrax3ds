@@ -1,4 +1,5 @@
 extends StaticBody2D
+## Barrera del faro. El combate abre el paso con set_sealed(false).
 
 var sealed := true
 var _time := 0.0
@@ -18,12 +19,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if visible:
+	var screen_x := get_global_transform_with_canvas().origin.x
+	if sealed and screen_x > -70.0 and screen_x < get_viewport_rect().size.x + 70.0:
 		queue_redraw()
 
 
 func set_sealed(value: bool) -> void:
 	sealed = value
+	# La colisión puede estar en uso si el Guardián cae durante un paso de física.
 	_shape.set_deferred("disabled", not sealed)
 	visible = sealed
 
