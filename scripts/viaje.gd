@@ -46,6 +46,11 @@ var _selected := 0
 var _unlocked := 1
 var _cleared := 0
 var _land := PackedVector2Array()
+var _progress_ready := false
+var _route_art: Control
+var _marker_themes: Array[Theme] = []
+var _trails: Array[PackedVector2Array] = []
+var _trail_dashes: Array[PackedVector2Array] = []
 
 
 func _ready() -> void:
@@ -61,6 +66,16 @@ func _ready() -> void:
 	_land.append(Vector2(1044, 417))
 	_land.append(Vector2(0, 417))
 	_art.draw.connect(_draw_map)
+	# El papel queda debajo, la ruta y los sellos delante, y al final los botones.
+	_route_art = Control.new()
+	_route_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.add_child(_route_art)
+	_art.move_child(_route_art, 0)
+	_route_art.draw.connect(_draw_progress_art)
+	_cache_trails()
+	for unlocked in [false, true]:
+		for selected in [false, true]:
+			_marker_themes.append(_marker_theme(unlocked, selected))
 
 
 func show_title() -> void:
@@ -73,13 +88,22 @@ func show_title() -> void:
 
 
 func show_map(unlocked: int, cleared: int, selected: int) -> void:
-	_unlocked = clampi(unlocked, 1, LEVELS.size())
-	_cleared = clampi(cleared, 0, LEVELS.size())
+	var next_unlocked := clampi(unlocked, 1, LEVELS.size())
+	var next_cleared := clampi(cleared, 0, LEVELS.size())
+	var progress_changed := not _progress_ready or next_unlocked != _unlocked or next_cleared != _cleared
+	var old_selected := _selected
+	_unlocked = next_unlocked
+	_cleared = next_cleared
 	_selected = clampi(selected, 0, LEVELS.size() - 1)
 	show()
 	_title.hide()
 	_map.show()
-	_refresh_selection()
+	if progress_changed:
+		_refresh_progress()
+	elif old_selected != _selected:
+		_apply_marker_theme(old_selected)
+		_apply_marker_theme(_selected)
+	_refresh_footer()
 	_markers[_selected].grab_focus()
 
 
@@ -110,8 +134,12 @@ func _input(event: InputEvent) -> void:
 
 func _select_marker(index: int) -> void:
 	if _selected != index:
+		var previous := _selected
 		_selected = index
-		_refresh_selection()
+		# Cambiar el foco solo actualiza los dos botones implicados.
+		_apply_marker_theme(previous)
+		_apply_marker_theme(_selected)
+		_refresh_footer()
 
 
 func _choose_marker(index: int) -> void:
@@ -120,12 +148,12 @@ func _choose_marker(index: int) -> void:
 
 
 func _open_selected() -> void:
+	# Se puede consultar una parada cerrada sin entrar en ella.
 	if _selected < _unlocked:
 		level_requested.emit(_selected)
 
 
-func _refresh_selection() -> void:
-	_progress.text = "%d de %d completados" % [_cleared, LEVELS.size()]
+func _refresh_footer() -> void:
 	_chosen.text = LEVELS[_selected]
 	_enter.disabled = _selected >= _unlocked
 	_enter.text = "Bloqueado" if _enter.disabled else "Entrar"
@@ -136,30 +164,43 @@ func _refresh_selection() -> void:
 	else:
 		_status.text = "Disponible"
 
+
+func _refresh_progress() -> void:
+	_progress_ready = true
+	_progress.text = "%d de %d completados" % [_cleared, LEVELS.size()]
 	for index in range(_markers.size()):
-		var button := _markers[index]
 		var unlocked := index < _unlocked
-		var selected := index == _selected
-		var fill := Color("#203642")
-		var border := Color("#6d8890") if selected else Color("#3e5961")
-		var ink := Color("#aac2c3") if selected else Color("#829ca0")
-		if unlocked:
-			fill = GOLD if selected else Color("#24383c")
-			border = Color("#f3d3a0") if selected else DIM_GOLD
-			ink = Color("#1a292e") if selected else BONE
 		var state_text := "Bloqueado"
 		if unlocked:
 			state_text = "Completado" if index < _cleared else "Disponible"
-		button.tooltip_text = "%s · %s" % [LEVELS[index], state_text]
-
-		button.add_theme_stylebox_override("normal", _marker_style(fill, border))
-		button.add_theme_stylebox_override("hover", _marker_style(fill.lightened(0.14), border.lightened(0.16)))
-		button.add_theme_stylebox_override("pressed", _marker_style(fill.darkened(0.12), border))
-		button.add_theme_stylebox_override("focus", _marker_focus(GOLD if unlocked else MUTED_INK))
-		for state in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-			button.add_theme_color_override(state, ink)
+		_markers[index].tooltip_text = "%s · %s" % [LEVELS[index], state_text]
 		_names[index].add_theme_color_override("font_color", BONE if unlocked else MUTED_INK)
-	_art.queue_redraw()
+		_apply_marker_theme(index)
+	_route_art.queue_redraw()
+
+
+func _apply_marker_theme(index: int) -> void:
+	# Cuatro apariencias compartidas para la combinación de acceso y selección.
+	var theme_index := (2 if index < _unlocked else 0) + (1 if index == _selected else 0)
+	_markers[index].theme = _marker_themes[theme_index]
+
+
+func _marker_theme(unlocked: bool, selected: bool) -> Theme:
+	var fill := Color("#203642")
+	var border := Color("#6d8890") if selected else Color("#3e5961")
+	var ink := Color("#aac2c3") if selected else Color("#829ca0")
+	if unlocked:
+		fill = GOLD if selected else Color("#24383c")
+		border = Color("#f3d3a0") if selected else DIM_GOLD
+		ink = Color("#1a292e") if selected else BONE
+	var appearance := Theme.new()
+	appearance.set_stylebox(&"normal", &"Button", _marker_style(fill, border))
+	appearance.set_stylebox(&"hover", &"Button", _marker_style(fill.lightened(0.14), border.lightened(0.16)))
+	appearance.set_stylebox(&"pressed", &"Button", _marker_style(fill.darkened(0.12), border))
+	appearance.set_stylebox(&"focus", &"Button", _marker_focus(GOLD if unlocked else MUTED_INK))
+	for state in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color"]:
+		appearance.set_color(state, &"Button", ink)
+	return appearance
 
 
 func _marker_style(fill: Color, outline: Color) -> StyleBoxFlat:
@@ -204,6 +245,11 @@ func _draw_map() -> void:
 	_draw_cranes(Vector2(572, 137))
 	_draw_reef(Vector2(730, 209))
 	_draw_lighthouse(Vector2(902, 104))
+	_draw_compass(Vector2(974, 64))
+	_art.draw_rect(bounds.grow(-0.5), Color("#5f7881"), false, 1.0)
+
+
+func _draw_progress_art() -> void:
 	_draw_trails()
 	for index in range(_markers.size()):
 		var corner := _marker_center(index) + Vector2(29, -24)
@@ -211,8 +257,6 @@ func _draw_map() -> void:
 			_draw_lock(corner)
 		elif index < _cleared:
 			_draw_check(corner)
-	_draw_compass(Vector2(974, 64))
-	_art.draw_rect(bounds.grow(-0.5), Color("#5f7881"), false, 1.0)
 
 
 func _draw_ink() -> void:
@@ -359,7 +403,7 @@ func _draw_lighthouse(origin: Vector2) -> void:
 	_art.draw_line(origin + Vector2(-21, 1), origin + Vector2(21, 1), Color("#384f54"), 3.0, true)
 
 
-func _draw_trails() -> void:
+func _cache_trails() -> void:
 	var points := [
 		[
 			_marker_center(0), Vector2(145, 275), Vector2(169, 244), Vector2(202, 229),
@@ -382,23 +426,32 @@ func _draw_trails() -> void:
 			Vector2(845, 145), Vector2(865, 132), _marker_center(5),
 		],
 	]
-	for segment in range(points.size()):
+	for list: Array in points:
 		var curve := Curve2D.new()
-		for index in range(points[segment].size()):
-			var list: Array = points[segment]
+		for index in range(list.size()):
 			var first: Vector2 = list[maxi(index - 1, 0)]
 			var last: Vector2 = list[mini(index + 1, list.size() - 1)]
+			# Las tangentes suavizan las esquinas sin cambiar las paradas dibujadas.
 			var tangent := (last - first) * 0.17
 			curve.add_point(list[index], -tangent, tangent)
-		_art.draw_polyline(curve.get_baked_points(), Color("#192b34"), 8.0, true)
-		var ink := GOLD if segment < _cleared else Color("#7e9a8e")
-		if segment + 1 >= _unlocked:
-			ink = Color("#53766e")
+		_trails.append(curve.get_baked_points())
+		var dashes := PackedVector2Array()
 		var length := curve.get_baked_length()
 		var travel := 0.0
 		while travel < length:
-			_art.draw_line(curve.sample_baked(travel), curve.sample_baked(minf(travel + 7.0, length)), ink, 2.0, true)
+			dashes.append(curve.sample_baked(travel))
+			dashes.append(curve.sample_baked(minf(travel + 7.0, length)))
 			travel += 12.0
+		_trail_dashes.append(dashes)
+
+
+func _draw_trails() -> void:
+	for segment in range(_trails.size()):
+		_route_art.draw_polyline(_trails[segment], Color("#192b34"), 8.0, true)
+		var ink := GOLD if segment < _cleared else Color("#7e9a8e")
+		if segment + 1 >= _unlocked:
+			ink = Color("#53766e")
+		_route_art.draw_multiline(_trail_dashes[segment], ink, 2.0, true)
 
 
 func _marker_center(index: int) -> Vector2:
@@ -406,14 +459,14 @@ func _marker_center(index: int) -> Vector2:
 
 
 func _draw_lock(origin: Vector2) -> void:
-	_art.draw_circle(origin, 11.0, Color("#1b303b"), true, -1.0, true)
-	_art.draw_arc(origin + Vector2(0, -2), 3.5, PI, TAU, 10, MUTED_INK, 1.4, true)
-	_art.draw_rect(Rect2(origin - Vector2(4.5, 2), Vector2(9, 7)), MUTED_INK)
+	_route_art.draw_circle(origin, 11.0, Color("#1b303b"), true, -1.0, true)
+	_route_art.draw_arc(origin + Vector2(0, -2), 3.5, PI, TAU, 10, MUTED_INK, 1.4, true)
+	_route_art.draw_rect(Rect2(origin - Vector2(4.5, 2), Vector2(9, 7)), MUTED_INK)
 
 
 func _draw_check(origin: Vector2) -> void:
-	_art.draw_circle(origin, 11.0, Color("#284943"), true, -1.0, true)
-	_art.draw_polyline(PackedVector2Array([origin + Vector2(-4, 0), origin + Vector2(-1, 3),
+	_route_art.draw_circle(origin, 11.0, Color("#284943"), true, -1.0, true)
+	_route_art.draw_polyline(PackedVector2Array([origin + Vector2(-4, 0), origin + Vector2(-1, 3),
 		origin + Vector2(5, -4)]), Color("#c2d7a3"), 2.0, true)
 
 
