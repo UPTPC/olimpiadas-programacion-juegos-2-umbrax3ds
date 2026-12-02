@@ -1,0 +1,276 @@
+extends Node2D
+
+signal completed
+signal map_requested
+signal mute_changed(muted: bool)
+
+const Nivel := preload("res://scripts/nivel_editable.gd")
+const Player := preload("res://scripts/player.gd")
+const Enemy := preload("res://scripts/enemy.gd")
+const EnemyScene := preload("res://scenes/personajes/sombra.tscn")
+
+const VIEW_CENTER := Vector2(576, 324)
+const FALL_BOUNDARY := 738.0
+const LIGHT_RADIUS := 24.0
+
+enum Mode { PLAY, PAUSE, VICTORY }
+
+var mode := Mode.PLAY
+var layout: Nivel
+var enemies: Array[Enemy] = []
+var collected: Dictionary = {}
+var checkpoint_reached := false
+var deaths := 0
+var elapsed := 0.0
+
+@onready var player: Player = $Exploradora
+@onready var _camera: Camera2D = $Camara
+@onready var _backdrop = $Cielo/Fondo
+@onready var _terrain = $Terreno
+@onready var _lights = $Luces
+@onready var _enemy_holder: Node2D = $Enemigos
+@onready var _ui = $Interfaz
+@onready var _sound = $Sonido
+
+var _hazards: Array[Rect2] = []
+var _enemy_spawns: Array[Vector3] = []
+var _light_total := 0
+var _spawn: Vector2
+var _checkpoint: Vector2
+var _goal: Vector2
+var _muted := false
+var _seen_enemy_hint := false
+
+
+func configure(level: Nivel, muted := false) -> void:
+	layout = level
+	_muted = muted
+
+
+func _ready() -> void:
+	if layout == null:
+		var default_level: PackedScene = load("res://scenes/niveles/01-sendero.tscn")
+		layout = default_level.instantiate()
+		add_child(layout)
+		map_requested.connect(_return_to_title)
+	_spawn = _marker_point(^"Inicio", Vector2(120, 508))
+	_checkpoint = _marker_point(^"PuntoDeControl", _spawn)
+	_goal = _marker_point(^"Meta", Vector2(layout.world_width - 120, 508))
+	var spikes := layout.hazard_rects()
+	_terrain.build(layout.terrain_rects(), spikes)
+	for spikes_rect in spikes:
+		var height := minf(19.0, spikes_rect.size.y)
+		var inset := minf(5.0, spikes_rect.size.x * 0.15)
+		_hazards.append(Rect2(spikes_rect.position.x + inset, spikes_rect.end.y - height,
+			spikes_rect.size.x - inset * 2.0, height))
+	layout.hide_guides()
+
+	_lights.checkpoint = _checkpoint
+	_lights.goal = _goal
+	_lights.campsite = _spawn + Vector2(69.0, 20.0)
+	_lights.found = collected
+	_lights.locations = layout.fireflies()
+	_light_total = _lights.locations.size()
+	_enemy_spawns = layout.enemies()
+	for spawn in _enemy_spawns:
+		var enemy: Enemy = EnemyScene.instantiate()
+		enemy.name = "Sombra%d" % (enemies.size() + 1)
+		enemy.position = Vector2(spawn.x, spawn.y)
+		enemy.patrol_left = to_global(enemy.position).x - spawn.z
+		enemy.patrol_right = to_global(enemy.position).x + spawn.z
+		_enemy_holder.add_child(enemy)
+		enemies.append(enemy)
+
+	player.died.connect(_respawn)
+	player.jumped.connect(_on_jump)
+	player.z_index = 2
+	_camera.make_current()
+	_ui.pause_requested.connect(_toggle_pause)
+	_ui.restart_requested.connect(_begin)
+	_ui.mute_requested.connect(_toggle_sound)
+	_ui.map_requested.connect(map_requested.emit)
+	_ui.set_muted(_muted)
+	_sound.set_muted(_muted)
+	_begin()
+
+
+func _process(delta: float) -> void:
+	if mode == Mode.PLAY:
+		_camera.position.x = lerpf(_camera.position.x, _follow_x(player.position.x), 1.0 - exp(-5.8 * delta))
+		_ui.update_hint(player.position.x, checkpoint_reached, layout.show_tutorial)
+	_backdrop.camera_x = _camera.position.x
+	_lights.camera_x = _camera.position.x
+
+
+func _physics_process(delta: float) -> void:
+	if mode != Mode.PLAY:
+		return
+	elapsed += delta
+	if not player.alive:
+		return
+	var half_width := player.hitbox().size.x * 0.5
+	player.position.x = clampf(player.position.x, half_width, layout.world_width - half_width)
+	var point := player.position
+	if point.y > FALL_BOUNDARY:
+		player.take_hit(player.global_position.x)
+		return
+	var bounds := player.hitbox()
+	bounds.position = to_local(bounds.position)
+	for hazard in _hazards:
+		if bounds.intersects(hazard):
+			player.take_hit(to_global(hazard.get_center()).x)
+			return
+	_check_enemies(bounds)
+	if not player.alive:
+		return
+	_check_lights(point)
+	_check_checkpoint(point)
+	if player.alive and absf(point.x - _goal.x) < 34.0 and absf(point.y - _goal.y) < 42.0:
+		_finish()
+
+
+func _check_lights(point: Vector2) -> void:
+	for index in _light_total:
+		if collected.has(index):
+			continue
+		var light: Vector2 = _lights.light_position(index)
+		if point.distance_squared_to(light) < LIGHT_RADIUS * LIGHT_RADIUS:
+			collected[index] = true
+			_lights.burst(light)
+			_ui.update_score(collected.size(), _light_total)
+			_sound.cue("firefly", collected.size())
+
+
+func _check_checkpoint(point: Vector2) -> void:
+	if not _seen_enemy_hint and layout.show_tutorial and point.x > 344 and point.x < 550:
+		_seen_enemy_hint = true
+		_ui.notify("Salta sobre las sombras para disiparlas")
+	if not checkpoint_reached and absf(point.x - _checkpoint.x) < 29 and absf(point.y - _checkpoint.y) < 80:
+		checkpoint_reached = true
+		_lights.checkpoint_lit = true
+		_lights.burst(_checkpoint + Vector2(14, -45))
+		_ui.notify("Punto de control encendido")
+		_sound.cue("checkpoint")
+
+
+func _check_enemies(player_bounds: Rect2) -> void:
+	var previous_feet := player.previous_feet_y() - global_position.y
+	for enemy in enemies:
+		if enemy.defeated:
+			continue
+		var center := to_local(enemy.global_position)
+		var enemy_bounds := enemy.hitbox()
+		enemy_bounds.position = to_local(enemy_bounds.position)
+		var hits_top := player.velocity.y > 55.0 and previous_feet <= enemy_bounds.position.y + 8.0
+		if hits_top and player_bounds.grow(2.0).intersects(enemy_bounds):
+			enemy.defeat()
+			player.bounce()
+			_lights.burst(center)
+			_sound.cue("stomp")
+		elif player_bounds.grow(-2.0).intersects(enemy_bounds):
+			player.take_hit(enemy.global_position.x)
+			return
+
+
+
+
+
+
+
+
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	if event.is_action_pressed(&"pause_game"):
+		if mode == Mode.VICTORY:
+			map_requested.emit()
+		else:
+			_toggle_pause()
+	elif event.is_action_pressed(&"restart_game"):
+		_begin()
+	elif event.is_action_pressed(&"ui_accept"):
+		if mode == Mode.VICTORY:
+			map_requested.emit()
+		elif mode == Mode.PAUSE:
+			_toggle_pause()
+
+
+func _begin() -> void:
+	collected.clear()
+	checkpoint_reached = false
+	deaths = 0
+	elapsed = 0.0
+	_seen_enemy_hint = false
+	for index in enemies.size():
+		var spawn := _enemy_spawns[index]
+		enemies[index].reset_at(to_global(Vector2(spawn.x, spawn.y)))
+	player.reset_at(to_global(_spawn))
+	_camera.position.x = _follow_x(_spawn.x)
+	_lights.checkpoint_lit = false
+	_lights.beacon_lit = false
+	_lights.clear_bursts()
+	_ui.clear_notification()
+	_ui.update_score(0, _light_total)
+	_ui.show_gameplay()
+	_set_mode(Mode.PLAY)
+
+
+
+
+func _toggle_pause() -> void:
+	if mode == Mode.PLAY:
+		_set_mode(Mode.PAUSE)
+		_ui.show_pause(layout.level_title)
+	elif mode == Mode.PAUSE:
+		_set_mode(Mode.PLAY)
+		_ui.show_gameplay()
+
+
+func _set_mode(next: Mode) -> void:
+	mode = next
+	player.active = mode == Mode.PLAY
+	for enemy in enemies:
+		enemy.active = mode == Mode.PLAY
+	_lights.animate = mode != Mode.PAUSE
+
+
+func _respawn() -> void:
+	deaths += 1
+	_sound.cue("death")
+	var target := _checkpoint if checkpoint_reached else _spawn
+	player.reset_at(to_global(target))
+	_camera.position.x = _follow_x(target.x)
+	_ui.flash_respawn()
+
+
+func _finish() -> void:
+	_set_mode(Mode.VICTORY)
+	_sound.cue("victory")
+	_ui.show_victory(layout.level_title, false, collected.size(), _light_total, deaths, elapsed)
+	completed.emit()
+
+
+func _toggle_sound() -> void:
+	_muted = not _muted
+	_sound.set_muted(_muted)
+	_ui.set_muted(_muted)
+	mute_changed.emit(_muted)
+
+
+func _on_jump() -> void:
+	_sound.cue("jump")
+
+
+func _marker_point(path: NodePath, fallback: Vector2) -> Vector2:
+	var point := layout.marker(path)
+	return layout.to_local(point.global_position) if point != null else fallback
+
+
+func _follow_x(point: float) -> float:
+	return clampf(point + 110.0, VIEW_CENTER.x, maxf(VIEW_CENTER.x, layout.world_width - VIEW_CENTER.x))
+
+
+func _return_to_title() -> void:
+	get_tree().change_scene_to_file("res://scenes/partida.tscn")
