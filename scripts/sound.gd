@@ -1,14 +1,17 @@
 extends Node
+## Sonidos breves partido a partido. Se comparten las muestras, no su reproducción.
 
 const SAMPLE_RATE := 12000
 const EFFECT_LEVEL := -7.0
 
+static var _sample_cache: Dictionary[String, AudioStreamWAV] = {}
 var _effects: Dictionary[String, AudioStreamPlayer] = {}
 var _muted := false
 var _playback_enabled := false
 
 
 class Tone:
+	# Un tono puede deslizar su frecuencia, como el silbido del impulso.
 	var start: float
 	var length: float
 	var from_hz: float
@@ -95,14 +98,16 @@ func set_muted(muted: bool) -> void:
 
 
 func _add_cue(kind: String, duration: float, harmonics: float, tones: Array[Tone]) -> void:
-	var samples := PackedFloat32Array()
-	samples.resize(ceili(duration * SAMPLE_RATE))
-	for tone in tones:
-		_mix_tone(samples, tone, harmonics)
+	if not _sample_cache.has(kind):
+		var samples := PackedFloat32Array()
+		samples.resize(ceili(duration * SAMPLE_RATE))
+		for tone in tones:
+			_mix_tone(samples, tone, harmonics)
+		_sample_cache[kind] = _create_stream(samples)
 
 	var sound := AudioStreamPlayer.new()
 	sound.name = kind.capitalize()
-	sound.stream = _create_stream(samples, false)
+	sound.stream = _sample_cache[kind]
 	sound.volume_db = EFFECT_LEVEL
 	sound.max_polyphony = 3
 	add_child(sound)
@@ -126,7 +131,8 @@ func _mix_tone(samples: PackedFloat32Array, tone: Tone, harmonics: float,
 		samples[first + index] += wave * tone.gain * rise * fall
 
 
-func _create_stream(samples: PackedFloat32Array, looping: bool) -> AudioStreamWAV:
+func _create_stream(samples: PackedFloat32Array) -> AudioStreamWAV:
+	# Convierte las muestras flotantes de la mezcla en audio PCM de 16 bits.
 	var pcm := PackedByteArray()
 	pcm.resize(samples.size() * 2)
 	for index in range(samples.size()):
@@ -135,7 +141,4 @@ func _create_stream(samples: PackedFloat32Array, looping: bool) -> AudioStreamWA
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = SAMPLE_RATE
 	stream.data = pcm
-	if looping:
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = samples.size()
 	return stream
