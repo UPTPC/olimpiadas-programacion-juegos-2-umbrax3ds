@@ -1,4 +1,5 @@
 extends CanvasLayer
+## Marcador y pantallas del nivel. Recibe señales del juego y devuelve acciones de menú.
 
 signal pause_requested
 signal restart_requested
@@ -21,6 +22,7 @@ var _fade: ColorRect
 var _boss_panel: Panel
 var _boss_bar: ProgressBar
 var _light_slots: HBoxContainer
+var _shown_light := -1
 var _dash_text: Label
 var _chapter_panel: Panel
 var _chapter_title: Label
@@ -49,11 +51,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_toast_time = maxf(0.0, _toast_time - delta)
-	_toast.modulate.a = minf(1.0, _toast_time * 2.0)
-	_fade.color.a = move_toward(_fade.color.a, 0.0, delta * 1.8)
-	_chapter_time = maxf(0.0, _chapter_time - delta)
-	_chapter_panel.modulate.a = minf(1.0, _chapter_time * 1.5)
+	# Los controles quietos conservan su estado. Solo se actualizan los fundidos en curso.
+	if _toast_time > 0.0:
+		_toast_time = maxf(0.0, _toast_time - delta)
+		_toast.modulate.a = minf(1.0, _toast_time * 2.0)
+	if _fade.color.a > 0.0:
+		_fade.color.a = move_toward(_fade.color.a, 0.0, delta * 1.8)
+	if _chapter_time > 0.0:
+		_chapter_time = maxf(0.0, _chapter_time - delta)
+		_chapter_panel.modulate.a = minf(1.0, _chapter_time * 1.5)
 
 
 func show_gameplay() -> void:
@@ -116,17 +122,25 @@ func update_score(count: int, total: int) -> void:
 
 
 func update_light(current: int, maximum: int) -> void:
-	for slot in _light_slots.get_children():
-		_light_slots.remove_child(slot)
-		slot.queue_free()
+	var count := _light_slots.get_child_count()
+	if count == maximum and current == _shown_light:
+		return
+	# Recibir un golpe cambia el símbolo de cada carga sin reconstruir el HUD.
+	for index in range(count - 1, maximum - 1, -1):
+		var extra := _light_slots.get_child(index)
+		_light_slots.remove_child(extra)
+		extra.queue_free()
+	for index in range(count, maximum):
+		var slot := Label.new()
+		slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slot.custom_minimum_size.x = 22.0
+		slot.add_theme_font_size_override("font_size", 23)
+		_light_slots.add_child(slot)
 	for index in maximum:
-		var light := Label.new()
-		light.text = "✦" if index < current else "✧"
-		light.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		light.custom_minimum_size.x = 22.0
-		light.add_theme_font_size_override("font_size", 23)
-		light.add_theme_color_override("font_color", GOLD if index < current else Color("637286"))
-		_light_slots.add_child(light)
+		var slot := _light_slots.get_child(index) as Label
+		slot.text = "✦" if index < current else "✧"
+		slot.add_theme_color_override("font_color", GOLD if index < current else Color("637286"))
+	_shown_light = current
 
 
 func update_dash(ready: bool) -> void:
@@ -216,6 +230,7 @@ func _make_hud() -> void:
 
 
 func _new_cover(tint: Color) -> void:
+	# La pausa y el resultado reutilizan el mismo espacio por encima del HUD.
 	_hud.hide()
 	if is_instance_valid(_cover):
 		_cover.queue_free()
