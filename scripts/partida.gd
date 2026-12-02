@@ -7,11 +7,16 @@ signal mute_changed(muted: bool)
 const Nivel := preload("res://scripts/nivel_editable.gd")
 const Player := preload("res://scripts/player.gd")
 const Enemy := preload("res://scripts/enemy.gd")
+const Boss := preload("res://scripts/boss.gd")
+const Gate := preload("res://scripts/puerta_bruma.gd")
 const EnemyScene := preload("res://scenes/personajes/sombra.tscn")
+const BossScene := preload("res://scenes/jefe.tscn")
 
 const VIEW_CENTER := Vector2(576, 324)
 const FALL_BOUNDARY := 738.0
 const LIGHT_RADIUS := 24.0
+const BOSS_TRIGGER := 315.0
+const GATE_OFFSET := 320.0
 
 enum Mode { PLAY, PAUSE, VICTORY }
 
@@ -38,6 +43,10 @@ var _light_total := 0
 var _spawn: Vector2
 var _checkpoint: Vector2
 var _goal: Vector2
+var _boss: Boss
+var _gate: Gate
+var _boss_started := false
+var _boss_complete := false
 var _muted := false
 var _seen_enemy_hint := false
 
@@ -80,6 +89,10 @@ func _ready() -> void:
 		enemy.patrol_right = to_global(enemy.position).x + spawn.z
 		_enemy_holder.add_child(enemy)
 		enemies.append(enemy)
+	var boss_marker := layout.marker(^"Jefe")
+	if boss_marker != null:
+		_make_boss(layout.to_local(boss_marker.global_position))
+		_lights.lighthouse_goal = true
 
 	player.died.connect(_respawn)
 	player.jumped.connect(_on_jump)
@@ -125,7 +138,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_check_lights(point)
 	_check_checkpoint(point)
-	if player.alive and absf(point.x - _goal.x) < 34.0 and absf(point.y - _goal.y) < 42.0:
+	_check_boss(delta, point)
+	if player.alive and (_boss == null or _boss_complete) and absf(point.x - _goal.x) < 34.0 and absf(point.y - _goal.y) < 42.0:
 		_finish()
 
 
@@ -172,12 +186,42 @@ func _check_enemies(player_bounds: Rect2) -> void:
 			return
 
 
+func _make_boss(point: Vector2) -> void:
+	_gate = Gate.new()
+	_gate.name = "PuertaDeBruma"
+	_gate.position = point + Vector2(GATE_OFFSET, 19.0)
+	add_child(_gate)
+	_boss = BossScene.instantiate()
+	_boss.position = point
+	_boss.changed.connect(_on_boss_health_changed)
+	_boss.defeated.connect(_on_boss_defeated)
+	add_child(_boss)
 
 
+func _check_boss(delta: float, point: Vector2) -> void:
+	if _boss == null or _boss_complete:
+		return
+	if not _boss_started and point.x >= _boss.position.x - BOSS_TRIGGER:
+		_boss_started = true
+		_ui.set_boss_health(_boss.health, _boss.max_health)
+		_ui.notify("Esquiva la embestida y salta sobre el guardián cuando brille en azul")
+	if _boss_started:
+		_boss.tick(delta, player)
 
 
+func _on_boss_health_changed(health: int, maximum: int) -> void:
+	if _boss_started:
+		_ui.set_boss_health(health, maximum)
+		if health < maximum:
+			_sound.cue("stomp")
 
 
+func _on_boss_defeated() -> void:
+	_boss_complete = true
+	_gate.set_sealed(false)
+	_ui.hide_boss_health()
+	_ui.notify("El paso al faro está abierto")
+	_sound.cue("checkpoint")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -211,12 +255,21 @@ func _begin() -> void:
 	_lights.checkpoint_lit = false
 	_lights.beacon_lit = false
 	_lights.clear_bursts()
+	_reset_boss()
 	_ui.clear_notification()
 	_ui.update_score(0, _light_total)
 	_ui.show_gameplay()
 	_set_mode(Mode.PLAY)
 
 
+func _reset_boss() -> void:
+	if _boss == null:
+		return
+	_boss_started = false
+	_boss_complete = false
+	_boss.reset_fight()
+	_gate.set_sealed(true)
+	_ui.hide_boss_health()
 
 
 func _toggle_pause() -> void:
@@ -242,13 +295,16 @@ func _respawn() -> void:
 	var target := _checkpoint if checkpoint_reached else _spawn
 	player.reset_at(to_global(target))
 	_camera.position.x = _follow_x(target.x)
+	if _boss_started and not _boss_complete:
+		_reset_boss()
 	_ui.flash_respawn()
 
 
 func _finish() -> void:
 	_set_mode(Mode.VICTORY)
+	_lights.beacon_lit = _boss != null
 	_sound.cue("victory")
-	_ui.show_victory(layout.level_title, false, collected.size(), _light_total, deaths, elapsed)
+	_ui.show_victory(layout.level_title, _boss != null, collected.size(), _light_total, deaths, elapsed)
 	completed.emit()
 
 
@@ -273,4 +329,4 @@ func _follow_x(point: float) -> float:
 
 
 func _return_to_title() -> void:
-	get_tree().change_scene_to_file("res://scenes/partida.tscn")
+	get_tree().change_scene_to_file("res://scenes/faro.tscn")
