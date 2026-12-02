@@ -14,12 +14,16 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Faro de Bruma"
-config/description="Un plataformas 2D de tres niveles, desde el sendero hasta el faro."
+config/name="Pharus In Nebula"
+config/description="Nora lleva la última luz a través de seis niveles de plataformas."
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Faro de Bruma - Viaje"
+config/custom_user_dir_name="Pharus In Nebula"
 run/main_scene="res://scenes/faro.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
+
+[autoload]
+
+Musica="*res://scripts/musica.gd"
 
 [display]
 
@@ -52,7 +56,6 @@ restart_game={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":82)]
 }
-
 dash={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":4194325), Object(InputEventKey,"device":-1,"physical_keycode":88)]
