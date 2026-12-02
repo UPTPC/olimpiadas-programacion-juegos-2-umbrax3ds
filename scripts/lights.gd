@@ -2,9 +2,13 @@ extends Node2D
 
 const GOLD := Color("ffcf78")
 const PALE := Color("fff2b8")
+const AQUA := Color("91f4de")
 
 var locations: Array[Vector2]
 var found: Dictionary
+var dash_lanterns: Array[Vector2]
+var guides: Array[Vector2]
+var resting_lanterns: Dictionary
 var checkpoint := Vector2.ZERO
 var goal := Vector2.ZERO
 var campsite := Vector2.ZERO
@@ -46,8 +50,8 @@ func light_position(index: int) -> Vector2:
 	return locations[index] + Vector2(0, sin(_time * 3.4 + index * 1.62) * 4.5)
 
 
-func burst(point: Vector2) -> void:
-	_bursts.append({"point": point, "time": _time})
+func burst(point: Vector2, tint := GOLD) -> void:
+	_bursts.append({"point": point, "time": _time, "tint": tint})
 
 
 func clear_bursts() -> void:
@@ -67,13 +71,34 @@ func _draw() -> void:
 	for index in locations.size():
 		if not found.has(index) and absf(locations[index].x - camera_x) < 660:
 			_draw_firefly(light_position(index), index)
+	for index in dash_lanterns.size():
+		if absf(dash_lanterns[index].x - camera_x) < 660:
+			_draw_dash_lantern(dash_lanterns[index], resting_lanterns.has(index))
+	for marker in guides:
+		if absf(marker.x - camera_x) < 650.0:
+			var point := marker + Vector2(0, -18)
+			draw_line(point + Vector2(0, 6), marker + Vector2(0, 16), Color("45605c"), 3, true)
+			draw_rect(Rect2(point - Vector2(9, 7), Vector2(18, 14)), Color("29424c"))
+			draw_line(point + Vector2(-4, 0), point + Vector2(4, 0), Color("dbb676"), 1.25, true)
+			draw_line(point + Vector2(1, -3), point + Vector2(4, 0), Color("dbb676"), 1.25, true)
 	for effect in _bursts:
 		var age := (_time - float(effect.time)) / 0.58
 		var origin: Vector2 = effect.point
 		for mote in range(8):
 			var direction := Vector2.from_angle(mote * TAU / 8.0 + origin.x * 0.041)
 			var point := origin + direction * age * (22.0 + float(mote % 3) * 8.0)
-			draw_circle(point, 2.7 * (1.0 - age) + 0.4, Color(GOLD, 1.0 - age), true)
+			draw_circle(point, 2.7 * (1.0 - age) + 0.4, Color(effect.tint, 1.0 - age), true)
+
+
+func _draw_dash_lantern(anchor: Vector2, resting: bool) -> void:
+	var point := anchor + Vector2(0, sin(_time * 3.2 + anchor.x) * 3.3)
+	var shade := Color("517a80") if resting else AQUA
+	if not resting:
+		_glow(point, 82, AQUA, 0.55)
+	draw_arc(point, 15, _time * 1.45, _time * 1.45 + 2.6, 18, shade, 1.4, true)
+	draw_arc(point, 15, _time * 1.45 + PI, _time * 1.45 + PI + 2.6, 18, shade, 1.4, true)
+	_diamond(point, Vector2(6, 9), Color(shade, 0.85))
+	_diamond(point, Vector2(2, 5), Color("e5fff5") if not resting else Color("526d77"))
 
 
 func _draw_firefly(point: Vector2, index: int) -> void:
@@ -153,7 +178,7 @@ func _draw_lighthouse(base: Vector2) -> void:
 		var post := balcony + Vector2(rail * 16, -9)
 		draw_line(post, post + Vector2(0, 9), Color("597978"), 1.0, true)
 	draw_circle(lamp, 23.0, Color("0c222d"), true)
-	_draw_lantern_glass(lamp, Vector2(24, 20), true)
+	_draw_lantern_glass(lamp, Vector2(24, 20), beacon_lit)
 	draw_line(lamp + Vector2(-8, -19), lamp + Vector2(-8, 19), Color("4d5444"), 2.0, true)
 	draw_line(lamp + Vector2(8, -19), lamp + Vector2(8, 19), Color("4d5444"), 2.0, true)
 	var roof := PackedVector2Array([lamp + Vector2(-40, -19), lamp + Vector2(-29, -24),
