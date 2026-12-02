@@ -1,0 +1,39 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/partida.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/backdrop.gd" id="2_sky"]
+[ext_resource type="Script" path="res://scripts/terrain.gd" id="3_terrain"]
+[ext_resource type="Script" path="res://scripts/lights.gd" id="4_lights"]
+[ext_resource type="PackedScene" path="res://scenes/personajes/exploradora.tscn" id="5_player"]
+[ext_resource type="Script" path="res://scripts/interface.gd" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/sound.gd" id="7_sound"]
+
+[node name="Partida" type="Node2D"]
+process_physics_priority = 10
+script = ExtResource("1_game")
+
+[node name="Cielo" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="Fondo" type="Node2D" parent="Cielo"]
+script = ExtResource("2_sky")
+
+[node name="Terreno" type="Node2D" parent="."]
+script = ExtResource("3_terrain")
+
+[node name="Luces" type="Node2D" parent="."]
+script = ExtResource("4_lights")
+
+[node name="Enemigos" type="Node2D" parent="."]
+
+[node name="Exploradora" parent="." instance=ExtResource("5_player")]
+
+[node name="Camara" type="Camera2D" parent="."]
+position = Vector2(576, 324)
+
+[node name="Sonido" type="Node" parent="."]
+script = ExtResource("7_sound")
+
+[node name="Interfaz" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("6_hud")
