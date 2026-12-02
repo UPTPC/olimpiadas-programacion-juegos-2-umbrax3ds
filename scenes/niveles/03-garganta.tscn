@@ -28,7 +28,7 @@ mouse_filter = 2
 color = Color(0.18, 0.38, 0.4, 0.86)
 
 [node name="Mirador" type="ColorRect" parent="Terreno"]
-offset_left = 864.0
+offset_left = 840.0
 offset_top = 528.0
 offset_right = 1200.0
 offset_bottom = 672.0
@@ -92,7 +92,7 @@ position = Vector2(504, 504)
 position = Vector2(648, 408)
 
 [node name="Luz5" type="Marker2D" parent="Luciernagas"]
-position = Vector2(792, 408)
+position = Vector2(826, 430)
 
 [node name="Luz6" type="Marker2D" parent="Luciernagas"]
 position = Vector2(936, 504)
@@ -152,7 +152,7 @@ metadata/tipo = "vigia"
 [node name="Faroles" type="Node2D" parent="."]
 
 [node name="FarolDeLaGarganta" type="Marker2D" parent="Faroles"]
-position = Vector2(720, 405)
+position = Vector2(720, 400)
 
 [node name="FarolDelRisco" type="Marker2D" parent="Faroles"]
 position = Vector2(1556, 365)
@@ -169,7 +169,7 @@ metadata/tiempo = 3.2
 
 [node name="SaltoLargo" type="Marker2D" parent="Carteles"]
 position = Vector2(328, 508)
-metadata/texto = "Salta hacia el borde y pulsa Mayús o X en el aire para impulsarte."
+metadata/texto = "Salta desde el borde. Pulsa Mayús o X cerca del punto más alto para cruzar."
 
 [node name="FarolDeImpulso" type="Marker2D" parent="Carteles"]
 position = Vector2(1048, 508)
