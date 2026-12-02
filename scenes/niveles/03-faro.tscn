@@ -1,0 +1,232 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/nivel_editable.gd" id="1_nivel"]
+
+[node name="ElFaro" type="Node2D"]
+script = ExtResource("1_nivel")
+world_width = 3456
+level_title = "El faro"
+
+[node name="Inicio" type="Marker2D" parent="."]
+position = Vector2(120, 508)
+
+[node name="PuntoDeControl" type="Marker2D" parent="."]
+position = Vector2(2514, 508)
+
+[node name="Meta" type="Marker2D" parent="."]
+position = Vector2(3336, 508)
+
+[node name="Jefe" type="Marker2D" parent="."]
+position = Vector2(2928, 509)
+
+[node name="Terreno" type="Node2D" parent="."]
+
+[node name="Orilla" type="ColorRect" parent="Terreno"]
+offset_left = 0.0
+offset_top = 528.0
+offset_right = 384.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="RocaDeOrilla" type="ColorRect" parent="Terreno"]
+offset_left = 192.0
+offset_top = 432.0
+offset_right = 288.0
+offset_bottom = 480.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Peldaño" type="ColorRect" parent="Terreno"]
+offset_left = 384.0
+offset_top = 480.0
+offset_right = 480.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="PuenteDelAcantilado" type="ColorRect" parent="Terreno"]
+offset_left = 576.0
+offset_top = 480.0
+offset_right = 768.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="AcantiladoOccidental" type="ColorRect" parent="Terreno"]
+offset_left = 768.0
+offset_top = 528.0
+offset_right = 1008.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Canal" type="ColorRect" parent="Terreno"]
+offset_left = 1104.0
+offset_top = 576.0
+offset_right = 1296.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="PiedrasDelCanal" type="ColorRect" parent="Terreno"]
+offset_left = 1152.0
+offset_top = 480.0
+offset_right = 1248.0
+offset_bottom = 528.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="SubidaDelAcantilado" type="ColorRect" parent="Terreno"]
+offset_left = 1296.0
+offset_top = 528.0
+offset_right = 1440.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="SalienteDeEspinas" type="ColorRect" parent="Terreno"]
+offset_left = 1440.0
+offset_top = 480.0
+offset_right = 1680.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="AcantiladoOriental" type="ColorRect" parent="Terreno"]
+offset_left = 1824.0
+offset_top = 528.0
+offset_right = 2016.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="RocaAlta" type="ColorRect" parent="Terreno"]
+offset_left = 1872.0
+offset_top = 432.0
+offset_right = 1920.0
+offset_bottom = 480.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="SalienteOriental" type="ColorRect" parent="Terreno"]
+offset_left = 2016.0
+offset_top = 480.0
+offset_right = 2112.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Pasarela" type="ColorRect" parent="Terreno"]
+offset_left = 2112.0
+offset_top = 528.0
+offset_right = 2304.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="BaseDeEscalinata" type="ColorRect" parent="Terreno"]
+offset_left = 2400.0
+offset_top = 576.0
+offset_right = 2496.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="ExplanadaDelFaro" type="ColorRect" parent="Terreno"]
+offset_left = 2496.0
+offset_top = 528.0
+offset_right = 3456.0
+offset_bottom = 672.0
+mouse_filter = 2
+color = Color(0.18, 0.38, 0.4, 0.86)
+
+[node name="Peligros" type="Node2D" parent="."]
+
+[node name="EspinasDelPuente" type="ColorRect" parent="Peligros"]
+offset_left = 624.0
+offset_top = 432.0
+offset_right = 672.0
+offset_bottom = 480.0
+mouse_filter = 2
+color = Color(0.8, 0.32, 0.25, 0.65)
+
+[node name="EspinasDelSaliente" type="ColorRect" parent="Peligros"]
+offset_left = 1536.0
+offset_top = 432.0
+offset_right = 1584.0
+offset_bottom = 480.0
+mouse_filter = 2
+color = Color(0.8, 0.32, 0.25, 0.65)
+
+[node name="Luciernagas" type="Node2D" parent="."]
+
+[node name="Luz1" type="Marker2D" parent="Luciernagas"]
+position = Vector2(168, 504)
+
+[node name="Luz2" type="Marker2D" parent="Luciernagas"]
+position = Vector2(264, 408)
+
+[node name="Luz3" type="Marker2D" parent="Luciernagas"]
+position = Vector2(408, 456)
+
+[node name="Luz4" type="Marker2D" parent="Luciernagas"]
+position = Vector2(504, 360)
+
+[node name="Luz5" type="Marker2D" parent="Luciernagas"]
+position = Vector2(600, 456)
+
+[node name="Luz6" type="Marker2D" parent="Luciernagas"]
+position = Vector2(648, 360)
+
+[node name="Luz7" type="Marker2D" parent="Luciernagas"]
+position = Vector2(840, 504)
+
+[node name="Luz8" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1032, 408)
+
+[node name="Luz9" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1128, 552)
+
+[node name="Luz10" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1176, 456)
+
+[node name="Luz11" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1368, 504)
+
+[node name="Luz12" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1560, 360)
+
+[node name="Luz13" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1752, 360)
+
+[node name="Luz14" type="Marker2D" parent="Luciernagas"]
+position = Vector2(1896, 408)
+
+[node name="Luz15" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2088, 408)
+
+[node name="Luz16" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2328, 408)
+
+[node name="Luz17" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2424, 552)
+
+[node name="Luz18" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2520, 504)
+
+[node name="Luz19" type="Marker2D" parent="Luciernagas"]
+position = Vector2(2664, 504)
+
+[node name="Luz20" type="Marker2D" parent="Luciernagas"]
+position = Vector2(3240, 504)
+
+[node name="Enemigos" type="Node2D" parent="."]
+
+[node name="Sombra1" type="Marker2D" parent="Enemigos"]
+position = Vector2(888, 508)
+metadata/patrulla = 27.0
+
+[node name="Sombra2" type="Marker2D" parent="Enemigos"]
+position = Vector2(2160, 508)
+metadata/patrulla = 20.0
