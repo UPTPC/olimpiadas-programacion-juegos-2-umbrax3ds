@@ -1,11 +1,11 @@
 # Nombre del Proyecto
-Deversoria Tristia
+Pharus In Nebula
 
 # Nombre del Equipo
 UmbraX3ds
 
 # Integrantes
-- Eliel Serven (@Tech-Flow-404)
+- Eliel Serven (@Tech-Flow-404) (Capitán) [Capitán / Líder Técnico]
 
 # Descripción del Proyecto
 Proyecto participante en las Olimpiadas de Programación UPTPC.
