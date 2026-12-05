@@ -4,7 +4,7 @@ La marea de bruma apagó el faro. Nora lleva la última chispa desde el bosque h
 
 ## Abrir y jugar
 
-1. Extrae la carpeta completa del ZIP.
+1. Clona el repositorio o extrae la carpeta completa del ZIP.
 2. En Godot 4.5.1 o 4.7, pulsa **Importar** y selecciona `project.godot`.
 3. Pulsa **F5**. Elige **Jugar** y selecciona **El sendero** en el mapa. Los siguientes cinco niveles se abren en orden al superar el anterior.
 

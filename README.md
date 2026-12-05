@@ -1,72 +1,68 @@
-# Nombre del Proyecto
-Pharus In Nebula
+# Pharus In Nebula
 
-# Nombre del Equipo
-UmbraX3ds
+**Un juego de plataformas 2D sobre una última luz en medio de la bruma.**
 
-# Integrantes
-- Eliel Serven (@Tech-Flow-404) (Capitán) [Capitán / Líder Técnico]
+La marea de bruma ha apagado el faro. Nora lleva la última chispa desde el bosque hasta la costa para encenderlo de nuevo y ayudar a quienes buscan el camino a casa. Durante el viaje deberá cruzar seis escenarios, superar enemigos y enfrentarse al Guardián de la Bruma.
 
-# Descripción del Proyecto
-Proyecto participante en las Olimpiadas de Programación UPTPC.
+Proyecto del equipo **UmbraX3ds** para las Olimpiadas de Programación de Juegos 2027 de la UPTPC.
 
-# Despliegue
-- **Repositorio oficial:** https://github.com/UPTPC/olimpiadas-programacion-juegos-2-umbrax3ds
-- **Olimpiada:** Olimpiadas de Programación de Juegos 2027
-- **Rama de despliegue en tiempo real:** `produccion`
-- **URL de despliegue en vivo:** *(Colocar aquí el enlace del despliegue cuando esté disponible)*
+## Cómo jugar
 
-# Tecnologia Utilizada
-- *(Indicar lenguajes, frameworks, bases de datos y herramientas utilizadas por el equipo)*
+1. Instala [Godot Engine](https://godotengine.org/download/) y abre el administrador de proyectos. El proyecto está configurado para **Godot 4.5** y el renderizador GL Compatibility. La guía del proyecto indica Godot 4.5.1 o 4.7.
+2. Clona el repositorio o descarga y extrae su ZIP desde GitHub.
+3. En Godot, pulsa **Importar** y selecciona el archivo `project.godot`.
+4. Abre el proyecto y pulsa **F5**. En el menú selecciona **Jugar** y comienza por **El sendero**.
 
----
+Los siguientes niveles se desbloquean al superar el anterior. El progreso se guarda localmente.
 
-## Reglas Oficiales de Participación y Evaluación
+| Acción | Teclas |
+| --- | --- |
+| Moverse | A / D o flechas izquierda / derecha |
+| Saltar | Espacio, W o flecha arriba |
+| Impulso | Mayús o X; usa WASD o las flechas para elegir la dirección |
+| Deslizarse por una pared | Mantén la dirección hacia la pared mientras caes |
+| Saltar de una pared | Pulsa salto mientras tocas una pared en el aire |
+| Pausar | Esc |
+| Reiniciar la etapa | R |
+| Elegir en el mapa | Flechas izquierda / derecha y Enter, o clic |
 
-### 1. Licencia de Software Libre
-Todo el código fuente, documentación y entregables de este repositorio deben publicarse y mantenerse bajo la **Licencia Pública General de GNU v3.0 (GNU GPL v3.0)**.
+Mantén pulsado el salto para ganar altura. El impulso se recarga al aterrizar o tocar una baliza turquesa. Nora comienza con tres destellos de luz: cada impacto apaga uno y cada cinco luciérnagas recogidas recupera uno. Los puntos de control restauran la luz y sirven como lugar de regreso si caes o la agotas.
 
-### 2. Propiedad Intelectual de Terceros
-Se sugiere y advierte estrictamente **no utilizar audios, músicas, imágenes, tipografías ni videos que violen derechos de propiedad intelectual de terceros**. El uso de recursos sin licencia o con derechos de autor restringidos puede ser **causal directa de descalificación** de la competencia. Utiliza únicamente recursos propios, libres de regalías o con licencias compatibles verificables.
+## El viaje
 
-### 3. Criterios de Evaluación del Desarrollo
-Durante la competencia se evaluará de forma continua:
-- **Historial y calidad de los commits** (mensajes claros, progresión real del trabajo y participación de los integrantes).
-- **Organización de las ramas** y flujo de integración.
-- **Limpieza, orden y documentación** del código en producción.
+1. **El sendero**
+2. **Las ruinas**
+3. **La garganta**
+4. **Las grúas**
+5. **El arrecife**
+6. **El faro**, donde espera el jefe final.
 
-### 4. Estructura y Uso Obligatorio de Ramas
-- **`main` (Rama de Evaluación):** **Siempre se evalúa únicamente lo entregado en la rama `main`.** Asegúrate de fusionar (`merge`) aquí la versión estable y funcional antes del cierre de la competencia.
-- **`avance` (Opcional):** Pueden utilizar de forma opcional una rama llamada `avance` para integrar y probar adelantos del equipo antes de pasarlos a `main`.
-- **`produccion` (Despliegues en tiempo real):** Para realizar despliegues en tiempo real (Vercel, GitHub Pages u otro entorno), deben utilizar una rama llamada `produccion`.
+El juego incluye un mapa de selección, plataformas móviles, puntos de control, enemigos, música y efectos sonoros generados dentro del proyecto.
 
----
+## Editar el proyecto
 
-## Guía Rápida de Trabajo con Git (HTTPS)
+El juego está desarrollado con **Godot Engine 4** y **GDScript**. Las escenas de los niveles se pueden abrir y editar en la vista 2D de Godot.
 
-1. **Aceptar la invitación:** Antes de hacer `push`, acepta la invitación al repositorio en https://github.com/UPTPC/olimpiadas-programacion-juegos-2-umbrax3ds/invitations.
-2. **Clonar el repositorio:**
-   ```bash
-   git clone https://github.com/UPTPC/olimpiadas-programacion-juegos-2-umbrax3ds.git
-   cd olimpiadas-programacion-juegos-2-umbrax3ds
-   ```
-   *(Al hacer `push` por HTTPS, utiliza tu usuario de GitHub y tu Personal Access Token o el gestor de credenciales de tu editor).*
-3. **Crear ramas de trabajo / `avance` / `produccion`:**
-   ```bash
-   git checkout -b avance
-   git push -u origin avance
-   ```
-4. **Guardar avances y actualizar cambios del equipo:**
-   ```bash
-   git pull origin main
-   git add .
-   git commit -m "Descripción clara del avance"
-   git push
-   ```
-5. **Entregar en `main`:**
-   ```bash
-   git checkout main
-   git pull origin main
-   git merge avance
-   git push origin main
-   ```
+| Contenido | Archivos principales |
+| --- | --- |
+| Niveles | [`scenes/niveles/`](scenes/niveles/) |
+| Movimiento y habilidades de Nora | [`scripts/player.gd`](scripts/player.gd) |
+| Enemigos y jefe | [`scripts/enemy.gd`](scripts/enemy.gd), [`scripts/acechador.gd`](scripts/acechador.gd), [`scripts/boss.gd`](scripts/boss.gd) |
+| Partida y lectura de niveles | [`scripts/partida.gd`](scripts/partida.gd), [`scripts/nivel_editable.gd`](scripts/nivel_editable.gd) |
+| Portada, mapa y progreso | [`scripts/portada.gd`](scripts/portada.gd), [`scripts/viaje.gd`](scripts/viaje.gd), [`scripts/viaje_app.gd`](scripts/viaje_app.gd) |
+| Historia | [`scripts/relato.gd`](scripts/relato.gd), [`scenes/historia.tscn`](scenes/historia.tscn) |
+| Música y efectos | [`scripts/musica.gd`](scripts/musica.gd), [`scripts/sound.gd`](scripts/sound.gd) |
+
+La [guía de edición y juego](LEEME.md) explica cómo modificar los niveles, la narración y las mecánicas.
+
+## Equipo y entrega
+
+- **Equipo:** UmbraX3ds.
+- **Integrante registrado:** Eliel Serven ([@Tech-Flow-404](https://github.com/Tech-Flow-404)), capitán y líder técnico.
+- **Repositorio oficial:** [UPTPC/olimpiadas-programacion-juegos-2-umbrax3ds](https://github.com/UPTPC/olimpiadas-programacion-juegos-2-umbrax3ds).
+- **Rama de evaluación:** `main`. La rama `avance` se utiliza para integrar cambios antes de entregarlos.
+- **Reglas de la competencia:** [consulta el texto conservado de la plantilla](docs/REGLAS-OLIMPIADA.md).
+
+## Licencia
+
+El proyecto se publica bajo la **GNU General Public License v3.0**. Consulta el texto completo en [`LICENSE`](LICENSE).
