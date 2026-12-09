@@ -95,7 +95,7 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 
-	var local_pos := get_global_transform_with_canvas().affine_inverse() * event.position
+	var local_pos: Vector2 = get_global_transform_with_canvas().affine_inverse() * (event as InputEventFromWindow).position
 
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
