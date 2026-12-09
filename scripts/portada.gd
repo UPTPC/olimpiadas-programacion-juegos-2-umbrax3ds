@@ -1,5 +1,6 @@
 extends Control
 
+const TextureUtils := preload("res://scripts/texture_utils.gd")
 const VIEW := Vector2(1152, 648)
 const MOON := Vector2(815, 173)
 const BEACON := Vector2(900, 219)
@@ -24,27 +25,27 @@ var _frame_wait := 0.0
 
 
 func _ready() -> void:
-	_sky = _gradient(
+	_sky = TextureUtils.gradient(
 		[Color("#080b1d"), Color("#161b37"), Color("#313656"), Color("#524459")],
 		[0.0, 0.42, 0.76, 1.0]
 	)
-	_water = _gradient(
+	_water = TextureUtils.gradient(
 		[Color("#4e475e"), Color("#2d354d"), Color("#101b33")],
 		[0.0, 0.26, 1.0]
 	)
-	_indigo = _gradient(
+	_indigo = TextureUtils.gradient(
 		[Color("#8269b181"), Color("#64549568"), Color("#4145792c"), Color("#41457900")],
 		[0.0, 0.34, 0.73, 1.0], true
 	)
-	_lavender = _gradient(
+	_lavender = TextureUtils.gradient(
 		[Color("#bbc2e07d"), Color("#969ac456"), Color("#9495c300")],
 		[0.0, 0.32, 1.0], true
 	)
-	_amber = _gradient(
+	_amber = TextureUtils.gradient(
 		[Color("#ffc985b4"), Color("#ffd39265"), Color("#d8914a19"), Color("#d8914a00")],
 		[0.0, 0.26, 0.60, 1.0], true
 	)
-	_haze = _gradient(
+	_haze = TextureUtils.gradient(
 		[Color("#b6b1c45c"), Color("#a6a4bf3e"), Color("#6b83a827"), Color("#6b83a800")],
 		[0.0, 0.30, 0.73, 1.0], true
 	)
@@ -280,7 +281,7 @@ func _build_motion() -> void:
 	_lantern_glow.position = LANTERN
 	_sea_mist = _motion_sprite(_haze, Vector2(812, 77), Color(0.86, 0.91, 1.0, 0.45))
 	_shore_mist = _motion_sprite(_haze, Vector2(1056, 106), Color(0.82, 0.86, 1.0, 0.36))
-	var ember := _gradient(
+	var ember := TextureUtils.gradient(
 		[Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)], [0.0, 0.54, 1.0], true
 	)
 	for index in range(12):
@@ -322,20 +323,3 @@ func _shape(vertices: Array[Vector2], tint: Color) -> void:
 
 func _line(vertices: Array[Vector2], tint: Color, width: float) -> void:
 	draw_polyline(PackedVector2Array(vertices), tint, width, true)
-
-
-func _gradient(colors: Array[Color], offsets: Array[float], radial := false) -> GradientTexture2D:
-	var stops := Gradient.new()
-	stops.colors = PackedColorArray(colors)
-	stops.offsets = PackedFloat32Array(offsets)
-	var texture := GradientTexture2D.new()
-	texture.gradient = stops
-	texture.width = 192 if radial else 8
-	texture.height = 192
-	if radial:
-		texture.fill = GradientTexture2D.FILL_RADIAL
-		texture.fill_from = Vector2(0.5, 0.5)
-		texture.fill_to = Vector2(1.0, 0.5)
-	else:
-		texture.fill_to = Vector2(0.0, 1.0)
-	return texture
