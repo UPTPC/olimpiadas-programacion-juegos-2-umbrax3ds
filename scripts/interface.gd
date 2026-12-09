@@ -10,6 +10,7 @@ const INK := Color("eef7f0")
 const MUTED := Color("a9c5c1")
 const GOLD := Color("ffda87")
 const DARK := Color("091923")
+const TouchControls := preload("res://scripts/touch_controls.gd")
 
 var _root: Control
 var _hud: Control
@@ -32,6 +33,7 @@ var _result_button: Button
 var _display_font := SystemFont.new()
 var _toast_time := 0.0
 var _muted := false
+var _touch_controls: TouchControls
 
 
 func _ready() -> void:
@@ -146,6 +148,8 @@ func update_light(current: int, maximum: int) -> void:
 func update_dash(ready: bool) -> void:
 	_dash_text.text = "IMPULSO LISTO" if ready else "IMPULSO AGOTADO"
 	_dash_text.add_theme_color_override("font_color", Color("94f0e5") if ready else MUTED)
+	if is_instance_valid(_touch_controls):
+		_touch_controls.set_dash_ready(ready)
 
 
 func show_chapter(title: String, line: String) -> void:
@@ -158,7 +162,7 @@ func show_chapter(title: String, line: String) -> void:
 
 func update_hint(player_x: float, checkpoint: bool, tutorial: bool) -> void:
 	_hint.modulate.a = 1.0 - smoothstep(415.0, 720.0, player_x)
-	if checkpoint or not tutorial or _chapter_time > 0.0:
+	if checkpoint or not tutorial or _chapter_time > 0.0 or (is_instance_valid(_touch_controls) and _touch_controls.is_touch_enabled()):
 		_hint.modulate.a = 0.0
 
 
@@ -227,6 +231,16 @@ func _make_hud() -> void:
 	_chapter_line = _label(_chapter_panel, "", Rect2(20, 33, 676, 30), 15, INK)
 	_chapter_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_chapter_panel.modulate.a = 0.0
+	_touch_controls = TouchControls.new()
+	_touch_controls.touch_activated.connect(_on_touch_activated)
+	_hud.add_child(_touch_controls)
+	if _touch_controls.is_touch_enabled():
+		_hint.visible = false
+
+
+func _on_touch_activated() -> void:
+	if is_instance_valid(_hint):
+		_hint.visible = false
 
 
 func _new_cover(tint: Color) -> void:
