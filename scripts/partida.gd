@@ -14,6 +14,12 @@ const EnemyScene := preload("res://scenes/personajes/sombra.tscn")
 const BossScene := preload("res://scenes/jefe.tscn")
 const Acechador := preload("res://scripts/acechador.gd")
 const PlataformaMovil := preload("res://scripts/plataforma_movil.gd")
+const Backdrop := preload("res://scripts/backdrop.gd")
+const Terrain := preload("res://scripts/terrain.gd")
+const Lights := preload("res://scripts/lights.gd")
+const Interface := preload("res://scripts/interface.gd")
+const Sound := preload("res://scripts/sound.gd")
+const Musica := preload("res://scripts/musica.gd")
 
 const VIEW_CENTER := Vector2(576, 324)
 const FALL_BOUNDARY := 738.0
@@ -27,20 +33,20 @@ enum Mode { PLAY, PAUSE, VICTORY }
 var mode := Mode.PLAY
 var layout: Nivel
 var enemies: Array[Enemy] = []
-var collected: Dictionary = {}
+var collected: Dictionary[int, bool] = {}
 var checkpoint_reached := false
 var deaths := 0
 var elapsed := 0.0
 
 @onready var player: Player = $Exploradora
 @onready var _camera: Camera2D = $Camara
-@onready var _backdrop = $Cielo/Fondo
-@onready var _terrain = $Terreno
-@onready var _lights = $Luces
+@onready var _backdrop: Backdrop = $Cielo/Fondo
+@onready var _terrain: Terrain = $Terreno
+@onready var _lights: Lights = $Luces
 @onready var _enemy_holder: Node2D = $Enemigos
-@onready var _ui = $Interfaz
-@onready var _sound = $Sonido
-@onready var _music = get_node("/root/Musica")
+@onready var _ui: Interface = $Interfaz
+@onready var _sound: Sound = $Sonido
+@onready var _music: Musica = get_node("/root/Musica")
 
 var _hazards: Array[Rect2] = []
 var _enemy_spawns: Array[Vector2] = []
@@ -48,10 +54,10 @@ var _acechadores: Array[Acechador] = []
 var _moving_platforms: Array[PlataformaMovil] = []
 var _dash_lanterns: Array[Vector2] = []
 var _fireflies: Array[Vector2] = []
-var _resting_lanterns: Dictionary = {}
+var _resting_lanterns: Dictionary[int, float] = {}
 var _signs: Array[Marker2D] = []
 var _sign_positions: Array[Vector2] = []
-var _seen_signs: Dictionary = {}
+var _seen_signs: Dictionary[int, bool] = {}
 var _camera_tremor := 0.0
 var _light_total := 0
 var _spawn: Vector2
@@ -232,9 +238,10 @@ func _check_lights(point: Vector2) -> void:
 
 
 func _check_parkour(point: Vector2) -> void:
-	for index in _resting_lanterns.keys():
-		if elapsed >= _resting_lanterns[index]:
-			_resting_lanterns.erase(index)
+	if not _resting_lanterns.is_empty():
+		for index in _resting_lanterns.keys():
+			if elapsed >= _resting_lanterns[index]:
+				_resting_lanterns.erase(index)
 	if not player.dash_ready:
 		for index in _dash_lanterns.size():
 			if not _resting_lanterns.has(index) and point.distance_squared_to(_dash_lanterns[index]) <= DASH_LANTERN_RADIUS * DASH_LANTERN_RADIUS:
