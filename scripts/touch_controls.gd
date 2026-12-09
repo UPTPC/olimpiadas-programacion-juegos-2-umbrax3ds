@@ -31,7 +31,7 @@ var _stick_vector := Vector2.ZERO
 var _jump_touch := -1
 var _dash_touch := -1
 
-var _held_actions := {
+var _held_actions: Dictionary[StringName, bool] = {
 	&"move_left": false,
 	&"move_right": false,
 	&"aim_up": false,

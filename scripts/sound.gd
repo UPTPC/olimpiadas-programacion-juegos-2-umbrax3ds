@@ -1,6 +1,8 @@
 extends Node
 ## Sonidos breves partido a partido. Se comparten las muestras, no su reproducción.
 
+const AudioPCM := preload("res://scripts/audio_pcm.gd")
+
 const SAMPLE_RATE := 12000
 const EFFECT_LEVEL := -7.0
 
@@ -103,7 +105,7 @@ func _add_cue(kind: String, duration: float, harmonics: float, tones: Array[Tone
 		samples.resize(ceili(duration * SAMPLE_RATE))
 		for tone in tones:
 			_mix_tone(samples, tone, harmonics)
-		_sample_cache[kind] = _create_stream(samples)
+		_sample_cache[kind] = AudioPCM.encode_wav(samples, SAMPLE_RATE)
 
 	var sound := AudioStreamPlayer.new()
 	sound.name = kind.capitalize()
@@ -129,16 +131,3 @@ func _mix_tone(samples: PackedFloat32Array, tone: Tone, harmonics: float,
 		var phase := TAU * (tone.from_hz * seconds + 0.5 * change * seconds * seconds)
 		var wave := sin(phase) + sin(phase * 2.0) * harmonics + sin(phase * 3.0) * harmonics * 0.27
 		samples[first + index] += wave * tone.gain * rise * fall
-
-
-func _create_stream(samples: PackedFloat32Array) -> AudioStreamWAV:
-	# Convierte las muestras flotantes de la mezcla en audio PCM de 16 bits.
-	var pcm := PackedByteArray()
-	pcm.resize(samples.size() * 2)
-	for index in range(samples.size()):
-		pcm.encode_s16(index * 2, roundi(clampf(samples[index], -1.0, 1.0) * 32767.0))
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = SAMPLE_RATE
-	stream.data = pcm
-	return stream

@@ -17,7 +17,8 @@ La marea de bruma apagó el faro. Nora lleva la última chispa desde el bosque h
 | Impulsarse | Mayús o X, con WASD o flechas para dirigir el impulso |
 | Pausar o continuar | Esc |
 | Reiniciar la etapa | R |
-| Elegir en el mapa | ← / → y Enter, o clic |
+| Elegir en el mapa | ← / → y Enter, o clic / toque |
+| Controles móviles (táctil) | Joystick izquierdo (mover y apuntar impulso), botones derechos (Saltar e Impulso) |
 
 Mantén pulsado el salto para ganar altura. El impulso se recarga al aterrizar o al tocar una baliza turquesa. Nora empieza con tres destellos de luz. Cada impacto apaga uno y cada cinco luciérnagas recogidas recuperas uno. Un punto de control repone toda la luz. Si la luz se agota o Nora cae en un abismo, vuelve al último punto de control del nivel.
 
